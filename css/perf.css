@@ -59,33 +59,12 @@
 /* -----------------------------------------------------------------------------
    1. Containment — cheap wins that are safe at every tier
    -------------------------------------------------------------------------- */
-/* `contain: layout style` on a roadmap item is free and correct at every tier:
-   the item is already the containing block for its own absolutely positioned
-   marker, so layout containment changes nothing about where anything lands, and
-   it stops one card growing from re-laying out the whole timeline.
-
-   NOT on `.roadmap-item`'s paint: the marker deliberately overhangs by 13px and
-   its pulse ring by another 7px, so paint containment would clip it against the
-   axis. NOT on `.game-panel` at all: it holds the reference sheets, whose
-   scroll-linked timeline measures the box with ScrollTrigger, and a contained
-   box reports a different measurement than the one the tween expects.
-
-   The card skipping (`content-visibility: auto`) is deliberately NOT applied at
-   full/ultra: a card that has not rendered yet stands at its intrinsic-size
-   fallback (~210px) while the photos inside make it taller, and flying down the
-   travel tab would show cards snapping to their real height. That is a visible
-   regression, and full is the tier where nothing may regress. Below full the
-   trade is right: opening the tab is where the cost lands, and a card snapping
-   into place while the page is still settling reads as the card booting.
-
-   `contain-intrinsic-size` is set in style.css next to the rule it belongs to,
-   because it has to match the real card height; here we only flip the skipping
-   on, and only where the browser supports it. */
-@supports (content-visibility: auto) {
-    html.perf-lowish .roadmap-content {
-        content-visibility: auto;
-    }
-}
+/* The travel tab is a static board of nine rows now — no canvas, no render
+   loop, no scroll-linked measurement — so it asks nothing of containment.
+   `.game-panel` is still deliberately not contained at all: it holds the
+   reference sheets, whose scroll-linked timeline measures the box with
+   ScrollTrigger, and a contained box reports a different measurement than the
+   one the tween expects. */
 
 /* -----------------------------------------------------------------------------
    2. Balanced: stop the decorative loops
@@ -100,7 +79,6 @@
      boot fill       the boot screen's clip is written by JS from real progress;
                      only its decorative gradient travel is stopped below
      model-swap-flare  feedback for a press the visitor just made
-     marker-glow     only on the "upcoming" roadmap markers
      hover states    the underline travel, the card glow — those are responses
    Anything that answers something the visitor did is kept; anything that only
    moves because it is alive is stopped. */
@@ -178,14 +156,12 @@ html.perf-lowish .social-link:focus-visible::before {
     }
 }
 
-/* The last two places that were still animating `background-position`. Both are
-   bounded — the event tag by its own clip-path, the card shine by living inside
-   a modal that is not on screen — but bounded is not free: a gradient whose
-   position changes is re-rastered every frame regardless of how small it is,
-   and the plan for this tier is that nothing animates a background at all.
-   Each keeps one frame of the same gradient, so the tag still reads as the only
-   filled chip in the list and the card still has its sheen. */
-html.perf-lowish .event-tag.tag-next,
+/* The last place still animating `background-position`. It is bounded — the
+   card shine lives inside a modal that is not on screen — but bounded is not
+   free: a gradient whose position changes is re-rastered every frame regardless
+   of how small it is, and the plan for this tier is that nothing animates a
+   background at all. It keeps one frame of the same gradient, so the card still
+   has its sheen. */
 html.perf-lowish .card-shine {
     animation: none;
     background-position: 0% 50%;
@@ -381,11 +357,6 @@ html[data-perf="lite"] .variant-bubble {
     translate: 0 0;
 }
 
-html[data-perf="lite"] .roadmap-item.upcoming .roadmap-marker::after {
-    animation: none;
-    opacity: 0;
-}
-
 /* The travelling highlight bands are decoration on top of decoration. The
    painted gradient underneath still carries the colour, so the bands are not
    drawn at all — that also stops them needing a composited layer each.
@@ -402,15 +373,6 @@ html[data-perf="lite"] .card-shine {
 html[data-perf="lite"] .dock-btn.active::before {
     opacity: 1;
     transform: scaleX(1);
-}
-
-/* The event tag is the one place a moving gradient was still kept, because its
-   clip-path bounds the repaint to a 40px chip. At lite even that is a per-frame
-   repaint for decoration, so it settles on a single frame of the same gradient.
-   The chip still reads as "going next" — it is the only filled tag in the list. */
-html[data-perf="lite"] .event-tag.tag-next {
-    animation: none;
-    background-position: 0% 50%;
 }
 
 /* -----------------------------------------------------------------------------
@@ -525,8 +487,8 @@ html[data-perf="lite"] .refsheet-wrapper:hover .refsheet-image {
     filter: none;
 }
 
-html[data-perf="lite"] .event-photo,
-html[data-perf="lite"] .roadmap-content:hover .event-photo {
+html[data-perf="lite"] .pass-photo img,
+html[data-perf="lite"] .pass-photo button:hover img {
     filter: none;
 }
 
@@ -588,18 +550,6 @@ html[data-perf-rm="1"] .scan-sweep {
 /* -----------------------------------------------------------------------------
    11. Feature support guards
    -------------------------------------------------------------------------- */
-/* A browser that has never heard of `content-visibility` would otherwise be
-   left with the property silently doing nothing, which is the correct
-   degradation — but it would also mean the tier rules above could be the only
-   thing between it and a very long first layout. This states the fallback
-   explicitly: the roadmap cards simply render normally. */
-@supports not (content-visibility: auto) {
-    html.perf-lowish .roadmap-content {
-        content-visibility: visible;
-        contain-intrinsic-size: none;
-    }
-}
-
 /* `backdrop-filter` is a progressive enhancement everywhere it is used — the
    elements that carry it all have an opaque background of their own — so the
    guard in style.css is all that is needed, and there is nothing to undo here.

@@ -136,7 +136,7 @@
          refine an earlier one without a specificity fight. -->
     <link rel="stylesheet" href="./css/pod.css">
     <link rel="stylesheet" href="./css/gaming.css?v=20261127l">
-    <link rel="stylesheet" href="./css/travel.css">
+    <link rel="stylesheet" href="./css/travel.css?v=20261130d">
     <!-- Tier rules. Loaded after the base sheet so it can only ever narrow it,
          never fight it for the full-quality design. -->
     <link rel="stylesheet" href="./css/perf.css">
@@ -430,7 +430,7 @@
 
                         <div class="pod-volume">
                             <i class="fas fa-volume-low" aria-hidden="true"></i>
-                            <input type="range" id="pod-volume" min="0" max="100" step="1" value="10" aria-label="Volume">
+                            <input type="range" id="pod-volume" min="0" max="5" step="1" value="5" aria-label="Volume">
                         </div>
                     </div>
                 </div>
@@ -674,76 +674,33 @@
                     <!-- MUSIC lives in the hero's pod now — there is no
                          music tab. The tiny box in the hero IS the player. -->
 
-                    <!-- TRAVEL — the globe. The old roadmap is still here, but the
-                         flight path is now the thing you look at first. -->
+                    <!-- TRAVEL — annual theme posters along the convention timeline. -->
                     <div id="tab-travel" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-travel">
-                        <div class="game-panel hud travel-panel">
+                        <div class="game-panel travel-panel">
                             <div class="dashboard-header">
                                 <h2>
-                                    <span lang="en">FLIGHT LOG</span>
-                                    <span lang="vi">NHẬT KÝ BAY</span>
+                                    <span lang="en">travel</span>
+                                    <span lang="vi">du lịch</span>
                                 </h2>
-                                <div class="status-indicator is-magenta">
-                                    <span class="dot" aria-hidden="true"></span>
-                                    <span id="globe-readout">
-                                        <span lang="en">standby · 9 pins</span>
-                                        <span lang="vi">chờ lệnh · 9 ghim</span>
-                                    </span>
-                                </div>
+                                <p class="travel-readout" id="travel-readout"></p>
                             </div>
-
-                            <div class="globe-stage" id="globe-stage">
-                                <div class="globe-view">
-                                    <canvas id="globe-canvas" aria-label="a 3D globe plotting every convention cobby has flown to" role="img"></canvas>
-                                </div>
-
-                                <div class="globe-hud hud" id="globe-hud">
-                                    <div class="globe-plane-readout" id="globe-plane-readout">
-                                        <span class="globe-plane-callsign" id="globe-callsign">STANDBY</span>
-                                        <span class="globe-plane-route" id="globe-route">
-                                            <span lang="en">select a convention</span>
-                                            <span lang="vi">chọn một sự kiện</span>
-                                        </span>
-                                    </div>
-
-                                    <p class="globe-detail" id="globe-detail">
-                                        <span lang="en">the earth, plotted from nine real conventions</span>
-                                        <span lang="vi">trái đất, vẽ lại từ chín sự kiện có thật</span>
-                                    </p>
-
-                                    <dl class="globe-gauges">
-                                        <div class="globe-gauge">
-                                            <dt><span lang="en">legs</span><span lang="vi">chặng</span></dt>
-                                            <dd id="gauge-legs">09</dd>
-                                        </div>
-                                        <div class="globe-gauge">
-                                            <dt><span lang="en">countries</span><span lang="vi">quốc gia</span></dt>
-                                            <dd id="gauge-countries">03</dd>
-                                        </div>
-                                        <div class="globe-gauge">
-                                            <dt><span lang="en">range</span><span lang="vi">tổng km</span></dt>
-                                            <dd id="gauge-range">—</dd>
-                                        </div>
-                                    </dl>
-
-                                    <button class="globe-toggle" type="button" id="globe-tour">
-                                        <i class="fas fa-plane-departure" aria-hidden="true"></i>
-                                        <span lang="en">fly the whole route</span>
-                                        <span lang="vi">bay toàn bộ hành trình</span>
-                                    </button>
-                                </div>
-
-                                <p class="globe-hint" id="globe-hint">
-                                    <i class="fas fa-hand-pointer" aria-hidden="true"></i>
-                                    <span lang="en">drag to spin · tap a pin to fly there</span>
-                                    <span lang="vi">kéo để xoay · chạm ghim để bay tới</span>
-                                </p>
+                            <nav class="travel-years" id="travel-years" aria-labelledby="travel-years-label">
+                                <span class="sr-only" id="travel-years-label"><span lang="en">Convention years</span><span lang="vi">Các năm sự kiện</span></span>
+                            </nav>
+                            <div class="travel-timeline" id="travel-timeline">
+                                <svg class="travel-thread" id="travel-thread" aria-hidden="true" focusable="false"></svg>
+                                <div id="travel-entries"></div>
                             </div>
-
-                            <div class="roadmap-timeline">
-                                <!-- Rendered by js/travel.js from the same FLIGHTS table
-                                     that drives the globe, so the two can never drift. -->
-                            </div>
+                            <noscript>
+                                <p>Enable JavaScript to view the convention timeline. / Bật JavaScript để xem hành trình sự kiện.</p>
+                            </noscript>
+                            <footer class="travel-footer">
+                                <p><span lang="en">more memories, over here.</span><span lang="vi">còn nhiều kỷ niệm ở đây nè.</span></p>
+                                <button class="travel-gallery-link" type="button" onclick="switchTab('gallery')">
+                                    <span lang="en">the full gallery</span><span lang="vi">toàn bộ thư viện</span>
+                                    <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                                </button>
+                            </footer>
                         </div>
                     </div>
                 </div>
@@ -787,9 +744,9 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="./js/main.js"></script>
-    <script src="./js/music.js" defer></script>
+    <script src="./js/music.js?v=20261130d" defer></script>
     <script src="./js/gaming.js?v=20261127l" defer></script>
-    <script src="./js/travel.js" defer></script>
+    <script src="./js/travel.js?v=20261130d" defer></script>
     <script src="./js/hero-motion.js" defer></script>
 </body>
 

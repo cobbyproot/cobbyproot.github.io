@@ -121,9 +121,12 @@
     const FEED = (id) => 'https://somafm.com/songs/' + id + '.json';
     const PAGE = (id) => 'https://somafm.com/' + id + '/';
 
-    /* The stream plays as ambience, not as a broadcast. The slider owns the real
-       level; mute silences without moving the slider. */
-    const DEFAULT_VOLUME = 0.10;
+    /* The stream plays as ambience, not as a broadcast: it is a background
+       detail of someone else's card, so it never rises above a murmur. The
+       slider still owns the real level, and cannot be pushed past the ceiling;
+       mute silences without moving the slider. */
+    const MAX_VOLUME = 0.05;
+    const DEFAULT_VOLUME = MAX_VOLUME;
     const TAU = Math.PI * 2;
 
     /* -----------------------------------------------------------------------
@@ -151,6 +154,8 @@
         dead: new Set(),        /* ids that failed to stream this session */
         switchTimer: 0,
         metaTimer: 0,
+        resumeOnFocus: false,   /* we paused it for attention, not by request */
+        focusTimer: 0,
     };
 
     /* -----------------------------------------------------------------------
@@ -403,6 +408,9 @@
         }
 
         if (state.playing) {
+            /* This pause is the visitor's own, so losing focus later must not
+               quietly undo it by auto-resuming. */
+            state.resumeOnFocus = false;
             try { state.audio.pause(); } catch (err) { /* the state event will tell */ }
             return;
         }
@@ -449,14 +457,21 @@
 
        Every audible change goes through fadeVolume. `state.applied` is the
        level last written, so dragging the dial mid-fade never jumps.
+
+       The ceiling is 5%: the pod is ambience for a page someone is reading, not
+       a player that competes with the room. MAX_PCT is the same limit in the
+       slider's own units, applied on read and on write, so no path — slider,
+       keyboard, fade or restore — can push the stream above it.
        --------------------------------------------------------------------- */
-    const volumePct = () => Math.round(clamp(state.volume, 0, 1) * 100);
+    const MAX_PCT = Math.round(MAX_VOLUME * 100);
+    const volumePct = () => Math.round(clamp(state.volume, 0, MAX_VOLUME) * 100);
 
     let volTimer = 0;
 
     function writeVolume(pct) {
-        state.applied = pct;
-        try { if (state.audio) state.audio.volume = clamp(pct, 0, 100) / 100; } catch (err) { /* not ready yet */ }
+        const level = clamp(Math.round(pct), 0, MAX_PCT);
+        state.applied = level;
+        try { if (state.audio) state.audio.volume = level / 100; } catch (err) { /* not ready yet */ }
     }
 
     function audioMuted(v) {
@@ -477,6 +492,55 @@
             writeVolume(Math.round(from + (target - from) * e));
             if (p >= 1) clearInterval(volTimer);
         }, 40);
+    }
+
+    /* -----------------------------------------------------------------------
+       9. Attention
+
+       The pod is background company, so it stops the moment the page stops
+       being the thing in front of someone: another window takes over, the tab
+       goes to the background, or the phone is locked. `resumeOnFocus` is set
+       only when *we* did the pausing, so a visitor who paused the stream by
+       hand is never talked over when they come back. A live stream cannot
+       resume where it stopped either, so the return re-opens the station.
+       --------------------------------------------------------------------- */
+    function pageFocused() {
+        return !document.hidden && document.hasFocus();
+    }
+
+    function suspendSound() {
+        const a = state.audio;
+        if (!a || a.paused) return;
+        state.resumeOnFocus = true;
+        try { a.pause(); } catch (err) { /* the pause event settles the state */ }
+    }
+
+    function resumeSound() {
+        if (!state.resumeOnFocus) return;
+        state.resumeOnFocus = false;
+        if (!state.audio || state.lost || state.blocked) return;
+        try { state.audio.load(); } catch (err) { /* the play attempt will tell */ }
+        playStation();
+        paintMode();
+    }
+
+    /* A blur fires when focus merely moves into the gallery's iframe, which is
+       still this page. Waiting a beat lets hasFocus() answer for the document
+       rather than the frame, so browsing the gallery does not cut the music. */
+    function watchFocus() {
+        window.addEventListener('blur', () => {
+            clearTimeout(state.focusTimer);
+            state.focusTimer = setTimeout(() => {
+                if (!pageFocused()) suspendSound();
+            }, 220);
+        });
+        window.addEventListener('focus', () => {
+            clearTimeout(state.focusTimer);
+            if (pageFocused()) resumeSound();
+        });
+        document.addEventListener('pointerdown', () => {
+            clearTimeout(state.focusTimer);
+        }, { capture: true, passive: true });
     }
 
     /* The browser may refuse audible playback before a gesture. Start muted
@@ -1065,7 +1129,7 @@
 
     if (volumeEl) {
         volumeEl.addEventListener('input', () => {
-            state.volume = clamp(Number(volumeEl.value) / 100, 0, 1);
+            state.volume = clamp(Number(volumeEl.value) / 100, 0, MAX_VOLUME);
             if (state.blocked) unblock();
             if (state.muted) {
                 state.muted = false;
@@ -1204,13 +1268,21 @@
         try { new ResizeObserver(() => paintOnce()).observe(stage); } catch (err) { /* fine */ }
     }
 
-    /* A hidden tab draws nothing; a returning tab picks the signal back up and
-       asks the feed what came on while nobody was looking. */
+    /* A hidden tab draws nothing and should not be heard either; a returning
+       tab picks the signal back up and asks the feed what came on while nobody
+       was looking. */
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden) stopSignal();
-        else if (state.playing) startSignal();
-        if (!document.hidden && state.station) pollNow(0);
+        if (document.hidden) {
+            stopSignal();
+            suspendSound();
+        } else if (pageFocused()) {
+            resumeSound();
+            if (state.playing) startSignal();
+            if (state.station) pollNow(0);
+        }
     });
+
+    watchFocus();
 
     /* If the governor drops the page to lite mid-visit (or a tier override
        arrives), the loop stops and the frame freezes; if it recovers, the

@@ -1,351 +1,586 @@
 @charset "UTF-8";
-/* =============================================================================
-   COBBY — TRAVEL · the globe
-   -----------------------------------------------------------------------------
-   Only what css/style.css does not already provide. The timeline below the
-   globe keeps its existing rules untouched (.roadmap-*, .event-*); this sheet
-   adds one state class to it and nothing else.
+/* Annual posters sit beside the route; photographs stay in their own albums. */
+.travel-panel {
+    --muted: #b4c4d6;
+    padding-inline: clamp(14px, 2vw, 28px);
+    background: transparent;
+    letter-spacing: 0;
+}
 
-   The globe stage is a two-column instrument: the sphere on the left, a
-   chamfered readout cartridge docked to its right. On a phone the cartridge
-   stacks under the sphere. No drop shadows anywhere — the only depth is the
-   1px edge the .hud system already draws.
-   ========================================================================== */
+.travel-panel :is(.dashboard-header, .travel-years, .travel-year-title, .travel-details, .travel-album-head, .travel-album-note, .travel-album-empty, .travel-footer) {
+    text-shadow: 0 2px 6px rgba(4, 5, 11, 0.85);
+}
 
-/* -----------------------------------------------------------------------------
-   1. The stage
-   -------------------------------------------------------------------------- */
-.globe-stage {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(228px, 300px);
+.travel-panel .dashboard-header {
+    margin-bottom: 16px;
+}
+
+.travel-readout {
+    max-width: 100%;
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.travel-years {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin-bottom: 32px;
+}
+
+.travel-years a {
+    display: inline-flex;
     align-items: center;
-    gap: clamp(16px, 2.4vw, 30px);
-    margin-bottom: clamp(26px, 3.6vw, 44px);
+    min-height: 44px;
+    color: var(--text);
+    font: 500 0.875rem var(--mono);
+    text-decoration: underline;
+    text-decoration-color: var(--edge-lit);
+    text-underline-offset: 7px;
 }
 
-/* The sphere's own box. It is the thing that decides the canvas size, and it
-   never exceeds min(58vh, 460px) — the ceiling the brief asks for. */
-.globe-view {
+.travel-years a:hover {
+    color: var(--holo-1);
+    text-decoration-color: currentColor;
+}
+
+.travel-timeline {
     position: relative;
-    width: 100%;
-    max-width: min(58vh, 460px);
-    aspect-ratio: 1 / 1;
-    margin-inline: auto;
-    /* A faint registration frame behind the sphere: the instrument's mounting
-       plate. Drawn with a hairline gradient, never a shadow. */
-    background:
-        linear-gradient(var(--edge-soft), var(--edge-soft)) 50% 0 / 1px 100% no-repeat,
-        linear-gradient(var(--edge-soft), var(--edge-soft)) 0 50% / 100% 1px no-repeat;
+    isolation: isolate;
 }
 
-#globe-canvas {
-    display: block;
+.travel-thread {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    /* The canvas is a plot, not a photo: keep the pointer for spinning, but
-       never let a drag select the surrounding text. */
-    touch-action: none;
-    cursor: grab;
-    -webkit-user-select: none;
-    user-select: none;
+    overflow: visible;
+    pointer-events: none;
+    z-index: -1;
 }
 
-#globe-canvas:active {
-    cursor: grabbing;
-}/* -----------------------------------------------------------------------------
-   2. The readout cartridge
-   -------------------------------------------------------------------------- */
-.globe-hud {
-    --c: var(--c-md);
-    --face: var(--surface-sunk);
+.travel-thread path {
+    fill: none;
+    stroke: var(--holo-1);
+    stroke-width: 2;
+    stroke-opacity: 0.58;
+    stroke-dasharray: 6 9;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    transition: stroke 180ms ease, stroke-opacity 180ms ease;
+}
+
+.travel-thread .travel-route-progress {
+    stroke: var(--holo-3);
+    stroke-opacity: 0.95;
+}
+
+.travel-leg.is-active .travel-route-base {
+    stroke: var(--text-bright);
+    stroke-opacity: 1;
+}
+
+.travel-leg.is-active .travel-route-progress {
+    stroke: var(--holo-1);
+}
+
+.travel-route-progress-wrap {
+    pointer-events: none;
+}
+
+.travel-panel[data-motion="still"] .travel-route-progress-wrap {
+    display: none;
+}
+
+.travel-year {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 16px 16px 14px;
-    align-self: center;
+    scroll-margin-top: 40px;
 }
 
-.globe-plane-readout {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-}
-
-.globe-plane-callsign {
-    font-family: var(--display);
-    font-weight: 800;
-    font-size: clamp(1.02rem, 1.5vw, 1.22rem);
-    letter-spacing: 0.06em;
-    line-height: 1.12;
+.travel-year-title {
+    position: relative;
+    width: fit-content;
+    margin: 0 auto 48px;
+    padding: 8px 20px;
     color: var(--text-bright);
-    /* Long event names must never push the cartridge wider than its column. */
-    overflow-wrap: anywhere;
+    background: transparent;
+    font: 800 4.75rem/1 var(--display);
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
 }
 
-.globe-plane-route {
-    font-family: var(--mono);
-    font-size: 0.66rem;
-    line-height: 1.55;
-    letter-spacing: 0.02em;
-    color: rgba(var(--holo-1-rgb), 0.88);
-    overflow-wrap: anywhere;
-}
-
-/* The rule under the callsign: one hairline that fades out to the right. */
-.globe-plane-readout::after {
+.travel-year-title::after {
     content: "";
     display: block;
-    height: 1px;
-    margin-top: 11px;
-    background: linear-gradient(90deg,
-            rgba(var(--holo-1-rgb), 0.42) 0%,
-            rgba(var(--holo-1-rgb), 0.1) 46%,
-            transparent 100%);
+    width: 36px;
+    height: 2px;
+    margin: 14px auto 0;
+    background: var(--holo-2);
 }
 
-.globe-detail {
-    font-size: 0.78rem;
-    line-height: 1.62;
-    color: var(--muted);
-    min-height: 2.4em;
+.travel-year-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
-/* Gauges: three cells sharing hairlines, the way a real instrument's bezel
-   divides. Nothing here is a card. */
-.globe-gauges {
+.travel-stop {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-top: 1px solid var(--edge);
-    border-bottom: 1px solid var(--edge);
+    grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1fr);
+    align-items: start;
+    padding-bottom: 80px;
+    scroll-margin-top: 40px;
 }
 
-.globe-gauge {
-    padding: 8px 0 7px;
+.travel-event {
+    grid-column: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(160px, 210px);
+    align-items: center;
+    gap: 22px;
     min-width: 0;
 }
 
-.globe-gauge + .globe-gauge {
-    border-left: 1px solid var(--edge);
-    padding-left: 9px;
+.travel-stop.is-right .travel-event {
+    grid-column: 3;
+    grid-template-columns: minmax(160px, 210px) minmax(0, 1fr);
 }
 
-.globe-gauge dt {
-    font-family: var(--mono);
-    font-size: 0.52rem;
-    letter-spacing: 0.16em;
-    text-transform: lowercase;
-    color: var(--faint);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.travel-poster {
+    position: relative;
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    margin: 0;
 }
 
-.globe-gauge dd {
-    font-family: var(--mono);
-    font-size: 0.86rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.03em;
-    color: var(--text-bright);
-    margin-top: 2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.travel-stop.is-right .travel-poster {
+    grid-column: 1;
 }
 
-/* -----------------------------------------------------------------------------
-   3. The tour key
-   -------------------------------------------------------------------------- */
-.globe-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
+.travel-poster-surface {
+    position: relative;
+    display: grid;
+    place-items: center;
     width: 100%;
-    padding: 10px 12px;
-    font-family: var(--mono);
-    font-size: 0.63rem;
-    font-weight: 600;
-    letter-spacing: 0.13em;
-    text-transform: lowercase;
-    color: var(--holo-1);
-    background: rgba(var(--holo-1-rgb), 0.055);
-    border: 1px solid rgba(var(--holo-1-rgb), 0.34);
-    clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
-    transition: background-color 0.28s ease, border-color 0.28s ease, color 0.28s ease;
+    aspect-ratio: 3 / 4;
+    padding: 0;
+    overflow: hidden;
+    background: var(--surface-sunk);
+    border: 1px solid var(--edge-lit);
+    border-radius: 3px;
+    color: var(--muted);
 }
 
-.globe-toggle i {
-    font-size: 0.72rem;
+button.travel-poster-surface {
+    cursor: zoom-in;
 }
 
-.globe-toggle:hover,
-.globe-toggle:focus-visible {
+.travel-poster-surface img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--crop-x, 50%) var(--crop-y, 50%);
+    transform: scale(var(--crop-zoom, 1));
+    transform-origin: var(--crop-x, 50%) var(--crop-y, 50%);
+}
+
+.travel-poster-pending {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 16px;
+    text-align: center;
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.travel-poster-pending i {
+    margin-bottom: 8px;
+    color: var(--muted);
+    font-size: 1.5rem;
+}
+
+.travel-poster-pending small {
+    font-size: 0.75rem;
+}
+
+.travel-stop.is-upcoming .travel-poster-surface {
+    border-color: var(--holo-3);
+}
+
+.travel-details {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    text-align: right;
+}
+
+.travel-stop.is-right .travel-details {
+    grid-column: 2;
+    text-align: left;
+}
+
+.travel-name {
     color: var(--text-bright);
-    background: rgba(var(--holo-1-rgb), 0.12);
-    border-color: var(--holo-1);
-    outline: none;
+    font: 700 1.5rem/1.16 var(--display);
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
 }
 
-.globe-toggle:focus-visible {
-    /* Keyboard focus gets the edge lit plus a second inset hairline, since a
-       chamfered element cannot carry a normal outline. */
-    box-shadow: inset 0 0 0 1px rgba(var(--holo-1-rgb), 0.5);
+.travel-date {
+    display: block;
+    margin-top: 9px;
+    color: var(--text);
+    font: 400 0.8125rem/1.6 var(--mono);
 }
 
-.globe-toggle.is-playing {
-    color: var(--void);
-    background: var(--holo-1);
-    border-color: var(--holo-1);
+.travel-place {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    line-height: 1.5;
 }
 
-.globe-toggle.is-playing:hover {
-    background: var(--text-bright);
-    border-color: var(--text-bright);
-    color: var(--void);
+.travel-status {
+    margin-top: 10px;
+    color: var(--holo-3);
+    font-size: 0.8125rem;
+    line-height: 1.5;
 }
 
-/* -----------------------------------------------------------------------------
-   4. The hint line
-   -------------------------------------------------------------------------- */
-.globe-hint {
-    grid-column: 1 / -1;
+.travel-photo-strip {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 8px;
-    font-family: var(--mono);
-    font-size: 0.6rem;
-    letter-spacing: 0.09em;
-    text-transform: lowercase;
-    color: var(--faint);
-    transition: opacity 0.4s ease;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 18px;
 }
 
-.globe-hint i {
-    font-size: 0.66rem;
-    color: rgba(var(--holo-1-rgb), 0.6);
+.travel-stop.is-right .travel-photo-strip {
+    justify-content: flex-start;
 }
 
-/* Once he has flown something, the instruction has done its job. */
-.globe-hint.is-off {
-    opacity: 0.34;
+.travel-thumb,
+.travel-album-toggle {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--edge-lit);
+    border-radius: 2px;
+    background: var(--surface-sunk);
+    color: var(--text);
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 160ms ease, color 160ms ease;
 }
 
-/* -----------------------------------------------------------------------------
-   5. The timeline link state
-   The row and its pin are the same object seen twice; this is the only rule
-   this sheet adds to the roadmap, and it changes no layout.
-   -------------------------------------------------------------------------- */
-.roadmap-content {
+.travel-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.travel-thumb {
+    cursor: zoom-in;
+}
+
+.travel-thumb:disabled {
+    cursor: default;
+    color: var(--muted);
+}
+
+.travel-album-toggle {
+    order: -1;
+    border-style: dashed;
+    color: var(--holo-1);
+}
+
+.travel-stop.is-right .travel-album-toggle {
+    order: 1;
+}
+
+.travel-thumb:hover:not(:disabled),
+.travel-album-toggle:hover,
+.travel-album-toggle[aria-expanded="true"] {
+    border-color: var(--holo-1);
+    color: var(--text-bright);
+}
+
+.travel-photo-empty {
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+
+/* An album opens in the timeline so its event never loses context. */
+.travel-album {
+    grid-column: 1 / -1;
+    position: relative;
+    margin-top: 32px;
+    padding: 20px 0 8px;
+    background: transparent;
+    border-top: 1px solid var(--edge);
+}
+
+.travel-album[hidden],
+.travel-poster-pending[hidden] {
+    display: none;
+}
+
+.travel-album-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: 20px;
+}
+
+.travel-album-head h5 {
+    color: var(--text-bright);
+    font: 600 1.125rem/1.5 var(--display);
+}
+
+.travel-album-close {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    margin-top: -10px;
+    color: var(--muted);
+    background: transparent;
+    border: 0;
     cursor: pointer;
 }
 
-.roadmap-item.is-linked .roadmap-content {
-    border-color: var(--edge-lit);
-    background: var(--surface-raised);
+.travel-album-note {
+    max-width: 60ch;
+    margin: 8px 0 20px;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    color: var(--text);
 }
 
-.roadmap-item.is-linked .roadmap-marker {
+.travel-album-photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+    gap: 16px;
+}
+
+.travel-album-photo {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--edge);
+    border-radius: 3px;
+    padding: 0;
+    background: var(--surface-sunk);
+    color: var(--muted);
+    cursor: zoom-in;
+}
+
+.travel-album-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.travel-album-photo:disabled {
+    cursor: default;
+    padding: 16px;
+}
+
+.travel-album-empty {
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.travel-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    border-top: 1px solid var(--edge);
+    padding-top: 24px;
+    color: var(--muted);
+    font-size: 0.9375rem;
+}
+
+.travel-gallery-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
     color: var(--holo-1);
-    border-color: rgba(var(--holo-1-rgb), 0.7);
+    background: none;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
 }
 
-.roadmap-item.is-linked .event-name {
-    color: var(--text-bright);
+.travel-panel :is(a, button):focus-visible {
+    outline: 2px solid var(--holo-1);
+    outline-offset: 4px;
 }
 
-/* Hovering a pin marks its row. Deliberately lighter than .is-linked: the
-   selected row is a state, a hovered one is only a pointer passing over. */
-.roadmap-item.is-hover-linked .roadmap-content {
-    border-color: rgba(var(--holo-1-rgb), 0.42);
+@media (max-width: 1000px) {
+    .travel-stop {
+        grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr);
+    }
+
+    .travel-event {
+        grid-template-columns: minmax(0, 1fr) 156px;
+        gap: 16px;
+    }
+
+    .travel-stop.is-right .travel-event {
+        grid-template-columns: 156px minmax(0, 1fr);
+    }
+
+    .travel-name {
+        font-size: 1.25rem;
+    }
 }
 
-.roadmap-item.is-hover-linked .roadmap-marker {
-    color: var(--holo-1);
-    border-color: rgba(var(--holo-1-rgb), 0.45);
-}
+@media (max-width: 760px) {
+    .travel-years {
+        margin-bottom: 20px;
+    }
 
-.roadmap-content:focus-visible {
-    outline: none;
-    border-color: var(--holo-1);
-    box-shadow: inset 0 0 0 1px rgba(var(--holo-1-rgb), 0.45);
-}
+    .travel-year-title {
+        margin-bottom: 32px;
+        font-size: 3.75rem;
+    }
 
-/* -----------------------------------------------------------------------------
-   6. Responsive
-   -------------------------------------------------------------------------- */
-@media (max-width: 900px) {
-    .globe-stage {
+    .travel-stop {
         grid-template-columns: minmax(0, 1fr);
-        gap: 18px;
+        padding-bottom: 64px;
     }
 
-    /* Stacked: the sphere takes the full column, still capped by the 58vh
-       ceiling so it never dominates a landscape phone. */
-    .globe-view {
-        max-width: min(58vh, 420px);
+    .travel-event,
+    .travel-stop.is-right .travel-event {
+        grid-column: 1;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 20px;
+        width: min(100%, 500px);
     }
 
-    .globe-hud {
-        align-self: stretch;
+    .travel-stop.is-right .travel-event {
+        justify-self: end;
     }
 
-    /* On a phone the cartridge reads as one line of chrome, not a column. */
-    .globe-gauges {
-        margin-top: 2px;
-    }
-}
-
-@media (max-width: 480px) {
-    /* Percentage of the column, not of the viewport: vw would subtract the
-       panel's own padding twice and leave the sphere too small. */
-    .globe-view {
-        max-width: 100%;
+    .travel-poster {
+        grid-column: 1;
     }
 
-    .globe-plane-callsign {
-        font-size: 1rem;
+    .travel-details {
+        grid-column: 2;
+        text-align: left;
     }
 
-    .globe-detail {
-        font-size: 0.74rem;
+    .travel-stop.is-right .travel-poster {
+        grid-column: 2;
     }
 
-    .globe-gauge dd {
-        font-size: 0.76rem;
+    .travel-stop.is-right .travel-details {
+        grid-column: 1;
+        text-align: right;
     }
 
-    .globe-gauge dt {
-        font-size: 0.48rem;
-        letter-spacing: 0.1em;
+    .travel-photo-strip {
+        justify-content: flex-start;
     }
 
-    .globe-hint {
-        font-size: 0.54rem;
-        letter-spacing: 0.05em;
-        text-align: center;
-        flex-wrap: wrap;
-        row-gap: 3px;
+    .travel-stop.is-right .travel-photo-strip {
+        justify-content: flex-end;
+    }
+
+    .travel-album-toggle {
+        order: 1;
+    }
+
+    .travel-stop.is-right .travel-album-toggle {
+        order: -1;
     }
 }
 
-/* -----------------------------------------------------------------------------
-   7. Reduced motion
-   The globe stops moving on its own; the CSS must stop too.
-   -------------------------------------------------------------------------- */
+@media (max-width: 380px) {
+    .travel-event,
+    .travel-stop.is-right .travel-event {
+        gap: 14px;
+    }
+
+    .travel-name {
+        font-size: 1.125rem;
+    }
+
+    .travel-poster-pending {
+        padding: 10px;
+        font-size: 0.8125rem;
+    }
+}
+
+/* Tilt pivots on the route attachment: the foot feeding the curve stays put. */
+.travel-poster-surface {
+    transform-origin: 50% 100%;
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease;
+}
+
+.travel-event:is(:hover, :focus-within) .travel-poster-surface {
+    border-color: var(--text-bright);
+}
+
+.travel-years a[aria-current="true"] {
+    color: var(--holo-1);
+    text-decoration-color: currentColor;
+}
+
+.travel-thumb,
+.travel-album-toggle {
+    transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms ease, color 160ms ease;
+}
+
+.travel-album-toggle i {
+    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.travel-album-toggle[aria-expanded="true"] i {
+    transform: rotate(180deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .travel-panel[data-motion="full"] .travel-poster-surface {
+        transform: perspective(700px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    }
+
+    .travel-panel:not([data-motion="still"]) :is(.travel-thumb:not(:disabled), .travel-album-toggle):hover {
+        transform: translateY(-3px);
+    }
+}
+
+.travel-panel:not([data-motion="still"]) :is(.travel-thumb:not(:disabled), .travel-album-toggle):active {
+    transform: scale(0.95);
+}
+
+.travel-panel[data-motion="still"] :is(.travel-poster-surface, .travel-thread path, .travel-thumb, .travel-album-toggle, .travel-album-toggle i) {
+    transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-
-    .globe-toggle,
-    .globe-hint,
-    .roadmap-content {
+    .travel-panel :is(.travel-poster-surface, .travel-thread path, .travel-thumb, .travel-album-toggle, .travel-album-toggle i) {
         transition: none;
+        transform: none;
     }
 
-    .roadmap-item.upcoming .roadmap-marker::after {
-        animation: none;
+    .travel-route-progress-wrap {
+        display: none;
     }
 }
