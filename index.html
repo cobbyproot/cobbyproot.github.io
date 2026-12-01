@@ -136,7 +136,7 @@
          refine an earlier one without a specificity fight. -->
     <link rel="stylesheet" href="./css/pod.css">
     <link rel="stylesheet" href="./css/gaming.css?v=20261127l">
-    <link rel="stylesheet" href="./css/travel.css?v=20261130d">
+    <link rel="stylesheet" href="./css/travel.css?v=20261201a">
     <!-- Tier rules. Loaded after the base sheet so it can only ever narrow it,
          never fight it for the full-quality design. -->
     <link rel="stylesheet" href="./css/perf.css">
@@ -206,13 +206,15 @@
 
     <!-- The boot screen is the introduction, not a spinner. An ASCII wordmark
          fills with the holo gradient as the real assets settle, three lines say
-         who this is, and one arrow opens the card. Everything keeps downloading
-         behind it, so nobody sits through a fake timer.
+         who this is, a compact telemetry grid shows each module's load state,
+         and one arrow opens the card. The arrow stays locked while the site
+         loads, unlocking automatically once everything settles or after 8s if
+         a slow connection is holding things up.
 
          The two <pre> layers are the same text: the dim one is the whole
          wordmark, the lit one is clipped to the real load figure by main.js. -->
     <div id="global-loader" class="global-loader" role="dialog" aria-modal="true"
-        aria-label="Cobby — introduction">
+        aria-busy="true" aria-label="Cobby — introduction">
         <!-- Screen furniture: corner ticks and one rotated label per edge.
              All decoration, so it sits behind the readout, never takes a
              pointer, and never speaks to a screen reader. -->
@@ -257,9 +259,61 @@
         </div>
 
         <div class="boot-status" role="status">
-            <span class="boot-status-text" id="loader-message">loading</span>
+            <span class="boot-status-text" id="loader-message"><span lang="en">loading</span><span lang="vi">đang tải</span></span>
             <span class="boot-caret" aria-hidden="true">▌</span>
             <span class="boot-percent" id="loader-percent" aria-hidden="true">0%</span>
+        </div>
+
+        <div class="boot-states" id="boot-states" aria-label="Asset loading progress">
+            <div class="boot-state" data-state="pending" data-task="core" tabindex="0">
+                <span class="boot-state-dot" aria-hidden="true"></span>
+                <span class="boot-state-tip">
+                    <span class="boot-state-name"><span lang="en">core &amp; fonts</span><span lang="vi">lõi &amp; font</span></span>
+                    <span class="boot-state-val">…</span>
+                </span>
+            </div>
+            <div class="boot-state" data-state="pending" data-task="fursona" tabindex="0">
+                <span class="boot-state-dot" aria-hidden="true"></span>
+                <span class="boot-state-tip">
+                    <span class="boot-state-name"><span lang="en">hero &amp; refs</span><span lang="vi">ảnh &amp; ref</span></span>
+                    <span class="boot-state-val">…</span>
+                </span>
+            </div>
+            <div class="boot-state" data-state="pending" data-task="models" tabindex="0">
+                <span class="boot-state-dot" aria-hidden="true"></span>
+                <span class="boot-state-tip">
+                    <span class="boot-state-name"><span lang="en">3d models</span><span lang="vi">mô hình 3d</span></span>
+                    <span class="boot-state-val">…</span>
+                </span>
+            </div>
+            <div class="boot-state" data-state="pending" data-task="gaming" tabindex="0">
+                <span class="boot-state-dot" aria-hidden="true"></span>
+                <span class="boot-state-tip">
+                    <span class="boot-state-name"><span lang="en">gaming</span><span lang="vi">game</span></span>
+                    <span class="boot-state-val">…</span>
+                </span>
+            </div>
+            <div class="boot-state" data-state="pending" data-task="travel" tabindex="0">
+                <span class="boot-state-dot" aria-hidden="true"></span>
+                <span class="boot-state-tip">
+                    <span class="boot-state-name"><span lang="en">travel</span><span lang="vi">du lịch</span></span>
+                    <span class="boot-state-val">…</span>
+                </span>
+            </div>
+            <div class="boot-state" data-state="pending" data-task="gallery" tabindex="0">
+                <span class="boot-state-dot" aria-hidden="true"></span>
+                <span class="boot-state-tip">
+                    <span class="boot-state-name"><span lang="en">gallery</span><span lang="vi">thư viện</span></span>
+                    <span class="boot-state-val">…</span>
+                </span>
+            </div>
+            <div class="boot-state" data-state="pending" data-task="backdrop" tabindex="0">
+                <span class="boot-state-dot" aria-hidden="true"></span>
+                <span class="boot-state-tip">
+                    <span class="boot-state-name"><span lang="en">backdrop</span><span lang="vi">nền ảnh</span></span>
+                    <span class="boot-state-val">…</span>
+                </span>
+            </div>
         </div>
 
         <button class="boot-enter" id="boot-enter" type="button">
@@ -546,7 +600,7 @@
                                 <p class="refsheet-head"><i class="fas fa-image" aria-hidden="true"></i> REFERENCE SHEET</p>
                                 <div class="refsheet-wrapper" role="button" tabindex="0" aria-label="Cobby reference sheet — open full size"
                                     data-image-key="cobbyRef">
-                                    <img data-image-key="cobbyRef" alt="Cobby protogen reference sheet" class="refsheet-image" loading="lazy" decoding="async">
+                                    <img data-image-key="cobbyRef" alt="Cobby protogen reference sheet" class="refsheet-image" loading="eager" decoding="async">
                                     <span class="refsheet-overlay" aria-hidden="true">
                                         <span class="refsheet-zoom-icon">
                                             <i class="fas fa-search-plus"></i>
@@ -562,7 +616,7 @@
                                     camera-orbit="-3.5deg 107.3deg 105%"
                                     shadow-intensity="1"
                                     exposure="1"
-                                    loading="lazy">
+                                    loading="eager">
                                     <div slot="progress-bar" aria-hidden="true"></div>
                                     <div class="model3d-poster" slot="poster">
                                         <i class="fas fa-cube" aria-hidden="true"></i>
@@ -593,7 +647,7 @@
                             <p class="refsheet-head"><i class="fas fa-image" aria-hidden="true"></i> REFERENCE SHEET</p>
                             <div class="refsheet-wrapper" role="button" tabindex="0" aria-label="Cobbie reference sheet — open full size"
                                 id="cobbie-ref-wrapper" data-image-key="cobbieRef1">
-                                <img id="cobbie-ref-img" data-image-key="cobbieRef1" alt="Cobbie wolf canine reference sheet" class="refsheet-image" loading="lazy" decoding="async">
+                                <img id="cobbie-ref-img" data-image-key="cobbieRef1" alt="Cobbie wolf canine reference sheet" class="refsheet-image" loading="eager" decoding="async">
                                 <span class="refsheet-overlay" aria-hidden="true">
                                     <span class="refsheet-zoom-icon">
                                         <i class="fas fa-search-plus"></i>
@@ -609,7 +663,7 @@
                                     camera-orbit="-6deg 99deg 105%"
                                     shadow-intensity="1"
                                     exposure="1"
-                                    loading="lazy">
+                                    loading="eager">
                                     <div slot="progress-bar" aria-hidden="true"></div>
                                     <div class="model3d-poster" slot="poster">
                                         <i class="fas fa-cube" aria-hidden="true"></i>
@@ -624,7 +678,7 @@
                     <!-- GALLERY -->
                     <div id="tab-gallery" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-gallery">
                         <div class="gallery-frame-wrap hud">
-                            <iframe src="gallery/index.html" class="gallery-iframe" loading="lazy" title="Cobby's art gallery"></iframe>
+                            <iframe src="gallery/index.html" class="gallery-iframe" loading="eager" title="Cobby's art gallery"></iframe>
                         </div>
                     </div>
 
@@ -746,7 +800,7 @@
     <script src="./js/main.js"></script>
     <script src="./js/music.js?v=20261130d" defer></script>
     <script src="./js/gaming.js?v=20261127l" defer></script>
-    <script src="./js/travel.js?v=20261130d" defer></script>
+    <script src="./js/travel.js?v=20261201a" defer></script>
     <script src="./js/hero-motion.js" defer></script>
 </body>
 

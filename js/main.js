@@ -126,6 +126,9 @@ document.addEventListener("DOMContentLoaded", () => {
             btn.tabIndex = on ? 0 : -1;
         });
 
+        if (tabId === 'gallery' && typeof window.__fitGallery === 'function') {
+            window.__fitGallery();
+        }
         if (window.ScrollTrigger) window.ScrollTrigger.refresh();
 
         const targetEl = document.getElementById('tabs-container');
@@ -178,11 +181,11 @@ document.addEventListener("DOMContentLoaded", () => {
         ogImage:     'https://res.cloudinary.com/ffppnh9h/image/upload/f_auto,q_auto/v1789060845/gallery/jzbjonwksafpwnzmfews.webp',
         favicon:     'https://iili.io/BrOrpGj.png',
         events: [
-            `${CLOUDINARY_BASE}/f_auto,q_auto/site/event-siampaws-2026.jpg`,
-            `${CLOUDINARY_BASE}/f_auto,q_auto/site/event-furgiv-2025.jpg`,
-            `${CLOUDINARY_BASE}/f_auto,q_auto/site/event-fuve-2025.jpg`,
-            `${CLOUDINARY_BASE}/f_auto,q_auto/site/event-thaitails-2025.jpg`,
-            `${CLOUDINARY_BASE}/f_auto,q_auto/site/event-fuve-2024.jpg`,
+            'https://i.postimg.cc/dkd4Bw7k/photo-2026-06-21-12-47-49.jpg',
+            'https://i.postimg.cc/jwNZXtWL/MAY3730.jpg',
+            'https://i.postimg.cc/V60pL867/FB-IMG-1754213814117.jpg',
+            'https://i.postimg.cc/YGgb3M44/FB-IMG-1743880859480.jpg',
+            'https://i.postimg.cc/0MmcfP6w/132.jpg',
         ]
     };
 
@@ -326,11 +329,29 @@ document.addEventListener("DOMContentLoaded", () => {
         const img = document.createElement('img');
         img.src = url;
         img.alt = '';
-        img.loading = 'lazy';
+        img.loading = 'eager';
         img.decoding = 'async';
         img.draggable = false;
         return img;
     };
+
+    const bgLoadState = {
+        promise: null,
+        done: 0,
+        total: 0,
+        listeners: new Set(),
+        onProgress(fn) {
+            this.listeners.add(fn);
+            if (this.total > 0) fn(this.done, this.total);
+            return () => this.listeners.delete(fn);
+        },
+        emit() {
+            this.listeners.forEach((fn) => {
+                try { fn(this.done, this.total); } catch (err) { /* isolated */ }
+            });
+        },
+    };
+    window.__cobbyBgLoad = bgLoadState;
 
     const initBgSlideshow = async () => {
         const bgContainer = document.getElementById('bg-slideshow');
@@ -455,6 +476,41 @@ document.addEventListener("DOMContentLoaded", () => {
 
         build();
 
+        // Settle one representative <img> per unique background URL so the wall
+        // is loaded before the card opens without waiting on duplicate clones.
+        const uniqueUrls = [...new Set(bgUrls)];
+        const tileByUrl = new Map();
+        bgContainer.querySelectorAll('img').forEach((img) => {
+            const src = img.getAttribute('src');
+            if (src && !tileByUrl.has(src)) tileByUrl.set(src, img);
+        });
+        bgLoadState.total = uniqueUrls.length;
+        bgLoadState.done = 0;
+        bgLoadState.emit();
+
+        const bgSettled = uniqueUrls.length
+            ? Promise.all(uniqueUrls.map((url) => new Promise((resolve) => {
+                const img = tileByUrl.get(url);
+                if (!img || img.complete) {
+                    bgLoadState.done += 1;
+                    bgLoadState.emit();
+                    return resolve();
+                }
+                let finished = false;
+                const done = () => {
+                    if (finished) return;
+                    finished = true;
+                    clearTimeout(timer);
+                    bgLoadState.done += 1;
+                    bgLoadState.emit();
+                    resolve();
+                };
+                const timer = setTimeout(done, 15000);
+                img.addEventListener('load', done, { once: true });
+                img.addEventListener('error', done, { once: true });
+            })))
+            : Promise.resolve();
+
         // A drag or an orientation change changes the planar cover. Rebuild on
         // settle rather than on every frame of the drag.
         const scheduleBuild = () => {
@@ -474,6 +530,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // A tier drop changes the row count; rebuild once so the wall matches.
         if (perf && typeof perf.onChange === 'function') perf.onChange(build);
+
+        await bgSettled;
     };
 
     // The one authored motion moment: the projector warms up. Nothing below the
@@ -1164,6 +1222,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // own instead of popping into place.
         if (hasModel) {
             viewer.addEventListener('load', () => {
+                if (onScreen) reveal();
                 if (swapping || !onScreen || lastPresence < 0.05) return;
                 gsap.killTweensOf(swap);
                 swap.spin = -240;
@@ -1279,10 +1338,11 @@ document.addEventListener("DOMContentLoaded", () => {
         update();
     };
 
+    window.__cobbyMedia = IMAGES;
     applyImageConfig();
     initCobbieToggle();
     handleSpecialGreet();
-    initBgSlideshow();
+    bgLoadState.promise = initBgSlideshow();
     REF_SCENES.forEach(initRefScene);
     // initAnimations() is called by the boot screen when the visitor takes the
     // arrow, so the entrance plays in front of them rather than behind it.
@@ -1299,6 +1359,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!doc || !doc.body) return;
             galleryFrame.style.height = `${Math.max(doc.body.scrollHeight, 480)}px`;
         };
+        window.__fitGallery = fitGallery;
         galleryFrame.addEventListener('load', () => {
             fitGallery();
             try {
@@ -1338,12 +1399,12 @@ document.addEventListener("DOMContentLoaded", () => {
    wordmark that fills with the holo gradient as the real assets settle, three
    lines of who this is, and one arrow into the card.
 
-   Nothing runs on a clock and nothing blocks the download. The bar tracks the
-   two things that decide whether the first screen is presentable — fonts and
-   the hero art — so the arrow lights within a second or two; both 3D models
-   keep streaming behind it and spin into their panels when they land. The 4s
-   cap is only there for a stalled CDN, and even then the arrow works: the
-   visitor is never held on this screen.
+   The bar tracks every panel, not just the first screen: fonts and hero art,
+   then the reference sheets, the travel posters, the gaming art, the gallery
+   sub-app and both .glb scenes. The arrow stays inert until all of it has
+   settled, so a tab opened behind it is already finished. The only escape
+   hatch is a 10s ceiling — a stalled CDN must not hold the visit forever —
+   and the arrow is the one thing on this screen that unlocks.
    ========================================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -1364,7 +1425,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const ua = navigator.userAgent.toLowerCase();
     const isBot = ua.includes('lighthouse') || ua.includes('googlebot') || ua.includes('pagespeed');
 
-    const ENTRY_MAX_TIME = 4000;
+    // Unlock ceiling: if the connection is slow and assets are still streaming
+    // after 8 seconds, the enter button unlocks so the visitor is never stuck.
+    const ENTRY_UNLOCK_TIME = 8000;
 
     /* The pixel dissolve. Canvas rather than a few hundred animated DOM cells:
        one surface, one rAF loop, and every cell's alpha computed continuously,
@@ -1481,8 +1544,11 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     let entered = false;
+    // Raised by arm() once the readout is complete (or the ceiling expires).
+    // Nothing on this screen opens the card before then.
+    let armed = false;
     const enter = () => {
-        if (entered) return;
+        if (entered || !armed) return;
         entered = true;
         document.removeEventListener('keydown', trapFocus);
         document.removeEventListener('keydown', onBootKey);
@@ -1507,11 +1573,13 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     // The boot screen is modal, so Tab must not reach the card behind it. Tab
-    // cycles between the two controls that live on it: the language key and
-    // the way in.
+    // cycles the controls that live on it — the language key at first, then
+    // the way in once it unlocks.
     const trapFocus = (e) => {
         if (e.key !== 'Tab') return;
-        const stops = [...loader.querySelectorAll('button')];
+        // The arrow is disabled until the readout is complete; a disabled
+        // control cannot take focus, so it must not be a stop yet.
+        const stops = [...loader.querySelectorAll('button')].filter((b) => !b.disabled);
         e.preventDefault();
         if (!stops.length) return;
         const at = stops.indexOf(document.activeElement);
@@ -1520,15 +1588,24 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     document.addEventListener('keydown', trapFocus);
 
-    // A terminal's continue key, available even while the bar is still filling.
-    // Enter on the focused button also lands here, and enter() is idempotent,
-    // so the two paths cannot double-fire.
+    // A terminal's continue key, once the arrow is unlocked. Enter on the
+    // focused button also lands here, and enter() is idempotent, so the two
+    // paths cannot double-fire.
     function onBootKey(e) {
-        if (entered || (e.key !== 'Enter' && e.key !== 'ArrowDown')) return;
+        if (entered || !armed || (e.key !== 'Enter' && e.key !== 'ArrowDown')) return;
         e.preventDefault();
         enter();
     }
     document.addEventListener('keydown', onBootKey);
+
+    // The arrow is a destination, not a skip: disabled until the readout is
+    // complete, so the card can never open onto half-downloaded panels.
+    const setEnterEnabled = (on) => {
+        if (!enterBtn) return;
+        enterBtn.disabled = !on;
+        enterBtn.setAttribute('aria-disabled', on ? 'false' : 'true');
+    };
+    setEnterEnabled(false);
 
     if (enterBtn) enterBtn.addEventListener('click', enter);
 
@@ -1548,88 +1625,450 @@ document.addEventListener("DOMContentLoaded", () => {
     window.__cobbyBootLive = true;
 
     if (isBot) {
+        // Crawlers do not wait for a hero entrance; they get the finished card
+        // immediately. arm() is what unlocks enter(), so raise it by hand.
+        armed = true;
+        setEnterEnabled(true);
         enter();
         return;
     }
 
-    // Each entry task reports its own 0..1 progress; weight is its share of the
-    // fill. Only layout-critical assets belong here — see the model note below.
+    // Each entry task reports its own 0..1 progress and updates its live state
+    // pill on the boot screen. Everything a tab needs to look finished belongs
+    // here — fonts and hero first, then ref sheets (both variants), gaming art,
+    // travel posters/thumbs, the gallery sub-app, the background wall, and all
+    // three .glb models — so switching tabs after ready shows finished content.
+    const setLoaderMessage = (en, vi) => {
+        if (!msgEl) return;
+        msgEl.innerHTML = `<span lang="en">${en}</span><span lang="vi">${vi}</span>`;
+    };
+
+    const setTaskState = (key, state, val) => {
+        const row = loader.querySelector(`.boot-state[data-task="${key}"]`);
+        if (!row) return;
+        row.dataset.state = state;
+        const valEl = row.querySelector('.boot-state-val');
+        if (valEl && val !== undefined) valEl.textContent = val;
+    };
+
     const tasks = [];
-    const addTask = (weight, run) => {
-        const task = { weight, p: 0 };
-        const report = (p) => { task.p = Math.max(task.p, Math.min(1, p || 0)); };
+    const addTask = (key, weight, run) => {
+        const task = { key, weight, p: 0, warned: false, settled: false };
+        const report = (p, valText) => {
+            if (task.settled) return;
+            task.p = Math.max(task.p, Math.min(1, p || 0));
+            if (valText !== undefined) setTaskState(key, 'loading', valText);
+        };
+        const warn = (valText) => {
+            task.warned = true;
+            setTaskState(key, 'warn', valText || '!');
+        };
+        setTaskState(key, 'loading', '…');
         task.done = Promise.resolve()
-            .then(() => run(report))
-            .catch(() => { /* a failed asset still counts as settled */ })
-            .then(() => report(1));
+            .then(() => run(report, warn))
+            .catch(() => { warn('!'); })
+            .then((finalVal) => {
+                task.settled = true;
+                task.p = 1;
+                if (!task.warned) {
+                    setTaskState(key, 'done', typeof finalVal === 'string' ? finalVal : 'ok');
+                }
+            });
         tasks.push(task);
     };
 
-    if (document.fonts && document.fonts.ready) addTask(0.45, () => document.fonts.ready);
+    /* Wait on the actual DOM <img> elements inside a section (plus any off-DOM
+       variant URLs) so every image has genuinely fired load/error and decoded
+       into the element before its tab or toggle is clicked. */
+    const settleImages = (nodes, extraUrls, report) => new Promise((resolve) => {
+        const imgs = (nodes || []).filter((n) => n && n.tagName === 'IMG');
+        const urls = (extraUrls || []).filter(Boolean);
+        const total = imgs.length + urls.length;
+        if (!total) {
+            report(1, 'ok');
+            return resolve('ok');
+        }
 
-    const hero = document.querySelector('.hero-character-png');
-    addTask(0.55, () => new Promise((resolve) => {
-        if (!hero || hero.complete) return resolve();
-        hero.addEventListener('load', resolve, { once: true });
-        hero.addEventListener('error', resolve, { once: true });
+        let done = 0;
+        report(0, `0/${total}`);
+        const tick = () => {
+            done += 1;
+            report(done / total, `${done}/${total}`);
+            if (done >= total) resolve(`${total}/${total}`);
+        };
+
+        imgs.forEach((img) => {
+            img.loading = 'eager';
+            const src = img.getAttribute('src') || img.getAttribute('data-src');
+            if (!src) { tick(); return; }
+            if (img.complete) { tick(); return; }
+            let finished = false;
+            const finish = () => {
+                if (finished) return;
+                finished = true;
+                clearTimeout(timer);
+                tick();
+            };
+            const timer = setTimeout(finish, 15000);
+            img.addEventListener('load', finish, { once: true });
+            img.addEventListener('error', finish, { once: true });
+        });
+
+        urls.forEach((url) => {
+            const probe = new Image();
+            probe.decoding = 'async';
+            let finished = false;
+            const finish = () => {
+                if (finished) return;
+                finished = true;
+                clearTimeout(timer);
+                tick();
+            };
+            const timer = setTimeout(finish, 15000);
+            probe.addEventListener('load', finish, { once: true });
+            probe.addEventListener('error', finish, { once: true });
+            probe.src = url;
+            if (probe.complete) finish();
+        });
+    });
+
+    addTask('core', 0.05, async (report) => {
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        report(1, 'ok');
+        return 'ok';
+    });
+
+    addTask('fursona', 0.15, (report) => {
+        const hero = document.querySelector('.hero-character-png');
+        const tabImgs = [...document.querySelectorAll('#tab-fursona img')];
+        const allImgs = hero ? [hero, ...tabImgs] : tabImgs;
+        const extra = [window.__cobbyMedia?.cobbieRef2];
+        return settleImages(allImgs, extra, report);
+    });
+
+    addTask('gaming', 0.12, (report) => {
+        const imgs = [...document.querySelectorAll('#tab-gaming img')];
+        return settleImages(imgs, [], report);
+    });
+
+    addTask('travel', 0.10, (report) => {
+        const imgs = [...document.querySelectorAll('#tab-travel img')];
+        return settleImages(imgs, [], report);
+    });
+
+    /* The gallery is a same-origin sub-app in an iframe. Its script fetches
+       Supabase, then marks `dataset.galleryReady = "1"` once cards are in the
+       DOM; we wait for that signal, then convert every card's `data-src` into
+       an eager `src` and wait for every thumbnail to settle. */
+    const galleryFrame = document.querySelector('.gallery-iframe');
+    const warmGallery = (frame, report) => new Promise((resolve) => {
+        let doc = null;
+        try { doc = frame.contentDocument; } catch (err) { doc = null; }
+        if (!doc) return resolve('ok');
+
+        const deadline = performance.now() + 14000;
+        const warmThumbs = (grid) => {
+            const imgs = [...grid.querySelectorAll('img')];
+            if (!imgs.length) return resolve('0/0');
+            let done = 0;
+            report(0.15, `0/${imgs.length}`);
+            const settled = () => {
+                done += 1;
+                report(0.15 + 0.85 * (done / imgs.length), `${done}/${imgs.length}`);
+                if (done >= imgs.length) {
+                    if (typeof window.__fitGallery === 'function') window.__fitGallery();
+                    resolve(`${imgs.length}/${imgs.length}`);
+                }
+            };
+            imgs.forEach((img) => {
+                img.loading = 'eager';
+                const pendingUrl = img.getAttribute('data-src');
+                if (pendingUrl) {
+                    img.removeAttribute('data-src');
+                    img.src = pendingUrl;
+                }
+                if (img.complete && img.getAttribute('src')) {
+                    img.classList.add('loaded');
+                    settled();
+                    return;
+                }
+                let finished = false;
+                const finish = () => {
+                    if (finished) return;
+                    finished = true;
+                    clearTimeout(timer);
+                    img.classList.add('loaded');
+                    settled();
+                };
+                const timer = setTimeout(finish, 15000);
+                img.addEventListener('load', finish, { once: true });
+                img.addEventListener('error', finish, { once: true });
+            });
+        };
+
+        const waitForGrid = () => {
+            const grid = doc.getElementById('gallery-grid');
+            const isReady = doc.documentElement?.dataset.galleryReady === '1';
+            const cards = grid && grid.querySelector('.art-card');
+            if (isReady) {
+                return cards ? warmThumbs(grid) : resolve('0/0');
+            }
+            if (cards) return warmThumbs(grid);
+            if (performance.now() < deadline) setTimeout(waitForGrid, 80);
+            else resolve('timeout');
+        };
+        waitForGrid();
+    });
+
+    const frameLoaded = (frame) => {
+        try {
+            const win = frame.contentWindow;
+            if (!win || win.location.href === 'about:blank') return false;
+            return frame.contentDocument?.readyState === 'complete';
+        } catch (err) {
+            return false;
+        }
+    };
+
+    addTask('gallery', 0.15, (report, warn) => new Promise((resolve) => {
+        if (!galleryFrame) return resolve('ok');
+        let started = false;
+        let frameTimer = 0;
+        const startWarm = () => {
+            if (started) return;
+            started = true;
+            clearTimeout(frameTimer);
+            warmGallery(galleryFrame, report).then((res) => {
+                if (res === 'timeout') warn('timeout');
+                resolve(res);
+            });
+        };
+
+        if (frameLoaded(galleryFrame)) return startWarm();
+
+        const wasLazy = galleryFrame.getAttribute('loading') === 'lazy';
+        galleryFrame.setAttribute('loading', 'eager');
+        galleryFrame.addEventListener('load', startWarm, { once: true });
+        if (wasLazy) {
+            const src = galleryFrame.getAttribute('src');
+            if (src) galleryFrame.src = src;
+        }
+        if (frameLoaded(galleryFrame)) return startWarm();
+        frameTimer = setTimeout(() => {
+            if (!started) {
+                warn('timeout');
+                resolve('timeout');
+            }
+        }, 15000);
+        report(0.1, '…');
     }));
 
-    // The models do not hold the intro. Their panels are absolutely sized, so
-    // they cannot move anything ScrollTrigger measures; they are progressive
-    // enhancement that keeps downloading while the visitor reads, and each one
-    // plays its own spin-in when it lands.
-    document.querySelectorAll('model-viewer[src]').forEach((viewer) => {
-        if (!viewer.closest('[hidden]')) viewer.setAttribute('loading', 'eager');
-    });
+    /* Background strip wall: tracks unique image URLs once Supabase responds. */
+    addTask('backdrop', 0.08, (report) => new Promise((resolve) => {
+        const bg = window.__cobbyBgLoad;
+        if (!bg || !bg.promise) return resolve('ok');
+        const off = bg.onProgress((done, total) => {
+            if (total > 0) report(done / total, `${done}/${total}`);
+        });
+        bg.promise.then(() => {
+            off();
+            resolve(bg.total > 0 ? `${bg.total}/${bg.total}` : 'ok');
+        }).catch(() => {
+            off();
+            resolve('ok');
+        });
+    }));
+
+    /* All three 3D models: the two active <model-viewer> scenes plus Cobbie's
+       variant B (.glb) warmed into browser cache via streaming fetch. Wait for
+       the <model-viewer> custom element definition first so we never write an
+       own `.loading` property before upgrade. */
+    addTask('models', 0.35, (report, warn) => new Promise((resolve) => {
+        const viewers = [...document.querySelectorAll('model-viewer[src]')];
+        const kemoUrl = window.__cobbyMedia?.cobbieKemoModel3d || '';
+        const total = viewers.length + (kemoUrl ? 1 : 0);
+        if (!total) return resolve('ok');
+
+        const parts = Array(total).fill(0);
+        const settled = Array(total).fill(false);
+        let doneCount = 0;
+        let poll = 0;
+        let resolved = false;
+
+        const publish = () => {
+            if (resolved) return;
+            const avg = parts.reduce((a, b) => a + b, 0) / total;
+            report(avg, `${doneCount}/${total} · ${Math.round(avg * 100)}%`);
+        };
+        const finishAll = (timedOut) => {
+            if (resolved) return;
+            resolved = true;
+            if (poll) clearInterval(poll);
+            poll = 0;
+            if (timedOut) {
+                warn(`${doneCount}/${total}`);
+                resolve(`${doneCount}/${total}`);
+            } else {
+                resolve(`${total}/${total}`);
+            }
+        };
+        const markOne = (i) => {
+            if (settled[i]) return;
+            settled[i] = true;
+            parts[i] = 1;
+            doneCount += 1;
+            publish();
+            if (doneCount >= total) finishAll(false);
+        };
+
+        publish();
+
+        // Preload variant B model into HTTP cache with streaming progress.
+        if (kemoUrl) {
+            const idx = viewers.length;
+            fetch(kemoUrl).then(async (res) => {
+                if (!res.ok || !res.body) { markOne(idx); return; }
+                const len = Number(res.headers.get('content-length') || 0);
+                const reader = res.body.getReader();
+                let loaded = 0;
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    loaded += value.byteLength;
+                    if (len > 0) {
+                        parts[idx] = Math.max(parts[idx], Math.min(0.99, loaded / len));
+                        publish();
+                    }
+                }
+                markOne(idx);
+            }).catch(() => markOne(idx));
+        }
+
+        if (viewers.length) {
+            viewers.forEach((viewer) => viewer.setAttribute('loading', 'eager'));
+
+            const wireViewers = () => {
+                viewers.forEach((viewer, i) => {
+                    if (viewer.loaded) { markOne(i); return; }
+                    try { viewer.loading = 'eager'; } catch (err) { /* ignore */ }
+                    viewer.addEventListener('progress', (e) => {
+                        const p = e.detail?.totalProgress;
+                        if (typeof p !== 'number') return;
+                        parts[i] = Math.max(parts[i], Math.min(0.99, p));
+                        publish();
+                    });
+                    viewer.addEventListener('load', () => markOne(i), { once: true });
+                    viewer.addEventListener('error', () => markOne(i), { once: true });
+                });
+
+                const deadline = performance.now() + 45000;
+                poll = setInterval(() => {
+                    viewers.forEach((viewer, i) => { if (viewer.loaded) markOne(i); });
+                    if (performance.now() > deadline) finishAll(true);
+                }, 150);
+            };
+
+            if (customElements.get('model-viewer')) {
+                wireViewers();
+            } else {
+                let wired = false;
+                const defTimer = setTimeout(() => {
+                    if (!wired) { wired = true; finishAll(true); }
+                }, 20000);
+                customElements.whenDefined('model-viewer').then(() => {
+                    clearTimeout(defTimer);
+                    if (!wired) { wired = true; wireViewers(); }
+                }).catch(() => {
+                    clearTimeout(defTimer);
+                    if (!wired) { wired = true; finishAll(true); }
+                });
+            }
+        }
+    }));
 
     const totalWeight = tasks.reduce((sum, t) => sum + t.weight, 0) || 1;
     const progress = () => tasks.reduce((sum, t) => sum + t.weight * t.p, 0) / totalWeight;
 
     let ready = false;
+    let isMarkedReady = false;
     Promise.all(tasks.map((t) => t.done)).then(() => { ready = true; });
 
     // Paint the readout: the lit wordmark is clipped to the same figure as the
     // percentage, so the wordmark is the progress bar.
     const paint = (p) => {
-        if (litEl) litEl.style.clipPath = `inset(0 ${((1 - p) * 100).toFixed(1)}% 0 0)`;
-        if (pctEl) pctEl.textContent = `${Math.round(p * 100)}%`;
+        const clamped = Math.max(0, Math.min(1, p));
+        if (litEl) litEl.style.clipPath = `inset(0 ${((1 - clamped) * 100).toFixed(1)}% 0 0)`;
+        if (pctEl) pctEl.textContent = `${Math.round(clamped * 100)}%`;
     };
 
-    let armed = false;
-    const arm = () => {
-        if (armed || entered) return;
+    const unlockEnter = (fromTimeout) => {
+        if (entered) return;
         armed = true;
-        paint(1);
-        if (msgEl) msgEl.textContent = 'ready';
-        loader.classList.add('is-ready');
+        setEnterEnabled(true);
+        loader.classList.add('is-unlocked');
+        if (fromTimeout && !isMarkedReady) {
+            loader.classList.add('is-timeout-unlock');
+            setLoaderMessage('taking a while — click to enter', 'tải hơi lâu — bấm để vào');
+        }
     };
+
+    const markReady = () => {
+        if (entered || isMarkedReady) return;
+        isMarkedReady = true;
+        ready = true;
+        if (watchdog) { clearInterval(watchdog); watchdog = 0; }
+        paint(1);
+        setLoaderMessage('ready', 'sẵn sàng');
+        loader.classList.remove('is-timeout-unlock');
+        loader.classList.add('is-ready');
+        loader.setAttribute('aria-busy', 'false');
+        unlockEnter(false);
+    };
+
+    // If loading takes longer than 8 seconds, unlock the enter button so the
+    // visitor can proceed while remaining assets continue loading in the background.
+    setTimeout(() => {
+        if (!entered && !isMarkedReady) unlockEnter(true);
+    }, ENTRY_UNLOCK_TIME);
 
     let shown = 0;
-    const start = performance.now();
-    // requestAnimationFrame is paused in background tabs, so a page opened
-    // with ctrl+click would never arm the arrow. Timers still run there.
-    const next = () => {
-        if (document.hidden) setTimeout(() => tick(performance.now()), 100);
-        else requestAnimationFrame(tick);
-    };
-    function tick(now) {
-        if (entered) return;
-        if (!ready && now - start > ENTRY_MAX_TIME) ready = true;
+    let watchdog = 0;
+    let lastStep = performance.now();
+    const step = (now) => {
+        if (entered || isMarkedReady) return;
 
         // Ease toward the real figure so the fill glides instead of jumping
         // in asset-sized steps.
+        const dt = Math.max(0, Math.min(1000, now - lastStep));
+        lastStep = now;
         const target = ready ? 1 : progress();
-        shown += (target - shown) * (ready ? 0.2 : 0.08);
+        const rate = ready ? 12 : 4;
+        shown += (target - shown) * (1 - Math.exp(-dt * rate / 1000));
 
         if (ready && shown > 0.995) {
-            arm();
+            markReady();
             return;
         }
 
         paint(shown);
-        next();
-    }
+    };
+    let lastFrame = 0;
+    const frame = (now) => {
+        lastFrame = now;
+        step(now);
+        if (!entered && !isMarkedReady) requestAnimationFrame(frame);
+    };
     paint(0);
-    next();
+    requestAnimationFrame(frame);
+
+    // rAF pauses when the pane is occluded or the page is a background tab,
+    // which would strand the readout a few points short of ready. The timer is
+    // the guarantee; the frame loop is the animation. It steps only when no
+    // frame has landed recently, so the two never double up.
+    watchdog = setInterval(() => {
+        if (entered || isMarkedReady) return;
+        const now = performance.now();
+        if (now - lastFrame > 250) step(now);
+    }, 250);
 });
 

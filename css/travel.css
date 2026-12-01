@@ -7,7 +7,7 @@
     letter-spacing: 0;
 }
 
-.travel-panel :is(.dashboard-header, .travel-years, .travel-year-title, .travel-details, .travel-album-head, .travel-album-note, .travel-album-empty, .travel-footer) {
+.travel-panel :is(.dashboard-header, .travel-years, .travel-year-title, .travel-details, .travel-album-head, .travel-album-empty, .travel-footer) {
     text-shadow: 0 2px 6px rgba(4, 5, 11, 0.85);
 }
 
@@ -211,6 +211,54 @@ button.travel-poster-surface {
 
 .travel-stop.is-upcoming .travel-poster-surface {
     border-color: var(--holo-3);
+    box-shadow: 0 0 20px rgba(var(--holo-3-rgb), 0.24);
+}
+
+/* The next stop is the only thing on the route still ahead of you, so it gets
+   the one halo in this tab: a gold bloom behind the poster, a gold border, and
+   the name lit to match. The halo is a pseudo element animating opacity only,
+   so the pulse never repaints the artwork. */
+.travel-poster {
+    isolation: isolate;
+}
+
+.travel-stop.is-next .travel-poster::before {
+    content: "";
+    position: absolute;
+    inset: -9px;
+    z-index: -1;
+    border: 1px solid rgba(var(--holo-3-rgb), 0.55);
+    border-radius: 5px;
+    box-shadow:
+        0 0 18px rgba(var(--holo-3-rgb), 0.35),
+        0 0 46px rgba(var(--holo-3-rgb), 0.22);
+    opacity: 0.7;
+    pointer-events: none;
+}
+
+.travel-panel:not([data-motion="still"]) .travel-stop.is-next .travel-poster::before {
+    animation: travel-next-halo 3.6s ease-in-out infinite;
+}
+
+@keyframes travel-next-halo {
+    0%,
+    100% {
+        opacity: 0.5;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+.travel-stop.is-next .travel-poster-surface {
+    border-color: var(--holo-3);
+    box-shadow: 0 0 0 1px rgba(var(--holo-3-rgb), 0.4);
+}
+
+.travel-stop.is-next .travel-name {
+    color: var(--holo-3);
+    text-shadow: 0 0 20px rgba(var(--holo-3-rgb), 0.45);
 }
 
 .travel-details {
@@ -356,14 +404,6 @@ button.travel-poster-surface {
     background: transparent;
     border: 0;
     cursor: pointer;
-}
-
-.travel-album-note {
-    max-width: 60ch;
-    margin: 8px 0 20px;
-    font-size: 0.9375rem;
-    line-height: 1.65;
-    color: var(--text);
 }
 
 .travel-album-photos {
@@ -578,6 +618,10 @@ button.travel-poster-surface {
     .travel-panel :is(.travel-poster-surface, .travel-thread path, .travel-thumb, .travel-album-toggle, .travel-album-toggle i) {
         transition: none;
         transform: none;
+    }
+
+    .travel-stop.is-next .travel-poster::before {
+        animation: none;
     }
 
     .travel-route-progress-wrap {

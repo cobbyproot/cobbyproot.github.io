@@ -32,12 +32,8 @@
         return node;
     }
 
-    const CLOUDINARY = 'https://res.cloudinary.com/ffppnh9h/image/upload';
-    function eventPhoto(file) {
-        return {
-            src: `${CLOUDINARY}/f_auto,q_auto,w_1400/site/${file}.jpg`,
-            thumbnail: `${CLOUDINARY}/f_auto,q_auto,w_180/site/${file}.jpg`,
-        };
+    function eventPhoto(url) {
+        return { src: url, thumbnail: url };
     }
 
     // Set poster to the supplied annual THEME POSTER URL, never an event photo.
@@ -48,100 +44,82 @@
             id: 'fuve-2023', name: 'FUVE 2023',
             start: '2023-10-15', end: '2023-10-15',
             dateEn: '15 Oct 2023', dateVi: '15 thg 10, 2023',
-            cityEn: 'Ho Chi Minh City', cityVi: 'TP. Hồ Chí Minh',
+            cityEn: 'Ho Chi Minh City, Vietnam', cityVi: 'TP. Hồ Chí Minh, Việt Nam',
             poster: './assets/posters/fuve-2023.jpg',
             posterCrop: { x: 79, y: 51, zoom: 1 },
             photos: [],
-            noteEn: 'the first one. i knew nobody.',
-            noteVi: 'lần đầu. mình chẳng quen ai.',
         },
         {
             id: 'fuve-2024', name: 'FUVE 2024',
             start: '2024-08-18', end: '2024-08-18',
             dateEn: '18 Aug 2024', dateVi: '18 thg 8, 2024',
-            cityEn: 'Ho Chi Minh City', cityVi: 'TP. Hồ Chí Minh',
+            cityEn: 'Ho Chi Minh City, Vietnam', cityVi: 'TP. Hồ Chí Minh, Việt Nam',
             poster: './assets/posters/fuve-2024.jpg',
             posterCrop: { x: 50, y: 50, zoom: 1 },
-            photos: [eventPhoto('event-fuve-2024')],
-            noteEn: 'second year. this time i knew the way.',
-            noteVi: 'năm thứ hai. lần này mình đã biết đường.',
+            photos: [eventPhoto('https://i.postimg.cc/0MmcfP6w/132.jpg')],
         },
         {
             id: 'thaitails-2025', name: 'Thaitails 2025',
             start: '2025-03-22', end: '2025-03-23',
             dateEn: '22–23 Mar 2025', dateVi: '22–23 thg 3, 2025',
-            cityEn: 'Nonthaburi', cityVi: 'Nonthaburi',
+            cityEn: 'Nonthaburi, Thailand', cityVi: 'Nonthaburi, Thái Lan',
             poster: './assets/posters/thaitails-2025.jpg',
             posterCrop: { x: 50, y: 50, zoom: 1 },
-            photos: [eventPhoto('event-thaitails-2025')],
-            noteEn: 'first passport stamp. my hands were shaking at the gate.',
-            noteVi: 'lần đầu đóng dấu hộ chiếu. tay run run ở cổng.',
+            photos: [eventPhoto('https://i.postimg.cc/YGgb3M44/FB-IMG-1743880859480.jpg')],
         },
         {
             id: 'fuve-2025', name: 'FUVE 2025',
             start: '2025-08-02', end: '2025-08-02',
             dateEn: '2 Aug 2025', dateVi: '2 thg 8, 2025',
-            cityEn: 'Ho Chi Minh City', cityVi: 'TP. Hồ Chí Minh',
+            cityEn: 'Ho Chi Minh City, Vietnam', cityVi: 'TP. Hồ Chí Minh, Việt Nam',
             poster: './assets/posters/fuve-2025.jpg',
             posterCrop: { x: 9, y: 51, zoom: 1 },
-            photos: [eventPhoto('event-fuve-2025')],
-            noteEn: 'home turf. this time i was the one showing people around.',
-            noteVi: 'sân nhà. lần này đến lượt mình dẫn mọi người đi.',
+            photos: [eventPhoto('https://i.postimg.cc/V60pL867/FB-IMG-1754213814117.jpg')],
         },
         {
             id: 'furgiv-2025', name: 'FurGIV 2025',
             start: '2025-09-20', end: '2025-09-20',
             dateEn: '20 Sep 2025', dateVi: '20 thg 9, 2025',
-            cityEn: 'Hanoi', cityVi: 'Hà Nội',
+            cityEn: 'Hanoi, Vietnam', cityVi: 'Hà Nội, Việt Nam',
             poster: './assets/posters/furgiv-2025.jpg',
             posterCrop: { x: 48, y: 50, zoom: 1 },
-            photos: [eventPhoto('event-furgiv-2025')],
-            noteEn: 'hanoi in september. the food alone was worth the flight.',
-            noteVi: 'Hà Nội tháng chín. chỉ riêng đồ ăn đã đáng chuyến bay.',
+            photos: [eventPhoto('https://i.postimg.cc/jwNZXtWL/MAY3730.jpg')],
         },
         {
             id: 'siampaws-2026', name: 'SiamPaws 2026',
             start: '2026-06-06', end: '2026-06-07',
             dateEn: '6–7 Jun 2026', dateVi: '6–7 thg 6, 2026',
-            cityEn: 'Bangkok', cityVi: 'Bangkok',
+            cityEn: 'Bangkok, Thailand', cityVi: 'Bangkok, Thái Lan',
             poster: './assets/posters/siampaws-2026.webp',
             posterCrop: { x: 50, y: 50, zoom: 1 },
-            photos: [eventPhoto('event-siampaws-2026')],
-            noteEn: 'bangkok. hot, loud, and i would go again tomorrow.',
-            noteVi: 'Bangkok. nóng, ồn, mà mai mình vẫn đi lại.',
+            photos: [eventPhoto('https://i.postimg.cc/dkd4Bw7k/photo-2026-06-21-12-47-49.jpg')],
         },
         {
             id: 'fuve-2026', name: 'FUVE 2026',
             start: '2026-08-15', end: '2026-08-15',
             dateEn: '15 Aug 2026', dateVi: '15 thg 8, 2026',
-            cityEn: 'Ho Chi Minh City', cityVi: 'TP. Hồ Chí Minh',
+            cityEn: 'Ho Chi Minh City, Vietnam', cityVi: 'TP. Hồ Chí Minh, Việt Nam',
             poster: './assets/posters/fuve-2026.jpg',
             posterCrop: { x: 73, y: 51, zoom: 1 },
             photos: [],
-            noteEn: 'four years of the same room, and it still feels like coming home.',
-            noteVi: 'bốn năm cùng một căn phòng, mà vẫn như được về nhà.',
         },
         {
             id: 'furgiv-2026', name: 'FurGIV 2026',
             start: '2026-09-19', end: '2026-09-19',
             dateEn: '19 Sep 2026', dateVi: '19 thg 9, 2026',
-            cityEn: 'Hanoi', cityVi: 'Hà Nội',
+            cityEn: 'Hanoi, Vietnam', cityVi: 'Hà Nội, Việt Nam',
             poster: './assets/posters/furgiv-2026.jpg',
             posterCrop: { x: 48, y: 50, zoom: 1 },
             photos: [],
-            noteEn: 'back to hanoi. i saved up for this one.',
-            noteVi: 'lại Hà Nội. chuyến này mình để dành tiền.',
         },
         {
             id: 'furum-2026', name: 'FURUM 2026',
             start: '2026-12-11', end: '2026-12-13',
             dateEn: '11–13 Dec 2026', dateVi: '11–13 thg 12, 2026',
-            cityEn: 'Petaling Jaya', cityVi: 'Petaling Jaya',
+            cityEn: 'Petaling Jaya, Malaysia', cityVi: 'Petaling Jaya, Malaysia',
             poster: './assets/posters/furum-2026.jpg',
             posterCrop: { x: 50, y: 48, zoom: 1.04 },
             photos: [],
-            noteEn: 'the one that has not happened yet. i am counting the days.',
-            noteVi: 'chuyến chưa tới. mình đang đếm từng ngày.',
         },
     ];
 
@@ -193,7 +171,7 @@
                 `Open ${event.name} theme poster`, `Xem poster chủ đề ${event.name}`));
             const img = el('img');
             img.alt = '';
-            img.loading = 'lazy';
+            img.loading = 'eager';
             img.decoding = 'async';
             img.addEventListener('load', () => { pending.hidden = true; }, { once: true });
             img.addEventListener('error', () => {
@@ -224,7 +202,7 @@
             `Open ${event.name} photo ${index + 1}`, `Xem ảnh ${index + 1} tại ${event.name}`));
         const image = el('img');
         image.alt = '';
-        image.loading = 'lazy';
+        image.loading = full ? 'lazy' : 'eager';
         image.decoding = 'async';
         image.addEventListener('error', () => {
             image.remove();
@@ -266,7 +244,7 @@
             close.append(icon('xmark'), bi(el('span', 'sr-only'), 'Close album', 'Đóng album'));
             close.addEventListener('click', () => closeAlbum(event.id, true));
             head.append(title, close);
-            record.album.append(head, bi(el('p', 'travel-album-note'), event.noteEn, event.noteVi));
+            record.album.append(head);
             if (event.photos.length) {
                 const photos = el('div', 'travel-album-photos');
                 event.photos.forEach((photo, i) => photos.append(photoButton(event, photo, i, true)));
@@ -382,6 +360,7 @@
             node.replaceChildren();
             node.hidden = status === 'past';
             eventNodes.get(event.id).stop.classList.toggle('is-upcoming', status !== 'past');
+            eventNodes.get(event.id).stop.classList.toggle('is-next', event === next);
             if (status === 'now') bi(node, 'happening now', 'đang diễn ra');
             else if (status === 'planned') bi(node, event === next ? 'next up' : 'upcoming', 'sắp tới');
         });

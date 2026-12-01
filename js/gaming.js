@@ -650,7 +650,7 @@
         <div class="game-card" data-game="${g.id}" style="--i:${i}">
           <div class="gc-tilt">
             <span class="gcard-art" data-art>
-              <img alt="" decoding="async" loading="lazy">
+              <img alt="" decoding="async" loading="eager">
             </span>
             <span class="gcard-shade" aria-hidden="true"></span>
             <span class="gcard-name">${esc(g.name.en)}</span>
@@ -675,7 +675,7 @@
                  data-accent="${accent}" style="--i:${i}">
           <div class="hc-main">
             <span class="hc-logo" data-art>
-              <img alt="" decoding="async" loading="lazy">
+              <img alt="" decoding="async" loading="eager">
             </span>
           </div>
           <span class="hc-name">${esc(g.name.en)}</span>

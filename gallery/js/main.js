@@ -283,14 +283,17 @@ document.getElementById('artwork-tags-modal').addEventListener('click', (e) => {
 async function init() {
     gallery.showLoading();
     allArtworks = await fetchArtworks();
-    gallery.hideLoading();
 
-    // Fetch liked state
+    // Fetch liked state before rendering cards so the boot loader never
+    // mistakes a still-fetching gallery for an empty grid.
     const artIds = allArtworks.map(a => a.id);
     likedIds = await fetchLikes(artIds);
 
     filterEngine.setNsfwMode(nsfwMode);
     filterEngine.setArtworks(allArtworks);
+    gallery.hideLoading();
+    document.documentElement.dataset.galleryReady = '1';
+    window.dispatchEvent(new Event('gallery:ready'));
 
     buildFursonaPills();
     setupTypePills();

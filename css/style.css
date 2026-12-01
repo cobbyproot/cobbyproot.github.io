@@ -723,9 +723,17 @@ body.lang-vi .boot-lang-code[data-code="vi"] {
     color: var(--holo-1);
 }
 
+.global-loader.is-timeout-unlock .boot-status-text {
+    color: var(--holo-3);
+}
+
 .boot-caret {
     color: var(--holo-1);
     animation: boot-caret 1.1s steps(2, end) infinite;
+}
+
+.global-loader.is-timeout-unlock .boot-caret {
+    color: var(--holo-3);
 }
 
 @keyframes boot-caret {
@@ -740,9 +748,129 @@ body.lang-vi .boot-lang-code[data-code="vi"] {
     color: var(--holo-1);
 }
 
-/* The way in. It works from the first frame — the bar is information, not a
-   lock — but it sits at half strength until the fonts and hero are in, then
-   lifts to full and nudges its arrow. Enter or ArrowDown do the same job. */
+/* Live per-module load telemetry: minimal status dots that reveal each
+   section's label and live count on hover or keyboard focus. */
+.boot-states {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.boot-state {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    cursor: default;
+}
+
+.boot-state-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid rgba(var(--holo-1-rgb), 0.34);
+    background: rgba(var(--holo-1-rgb), 0.12);
+    transition: transform 0.2s ease, background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.boot-state:hover .boot-state-dot,
+.boot-state:focus-visible .boot-state-dot {
+    transform: scale(1.28);
+}
+
+.boot-state-tip {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    z-index: 12;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    white-space: nowrap;
+    font-size: 0.61rem;
+    letter-spacing: 0.08em;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid rgba(var(--holo-1-rgb), 0.36);
+    clip-path: polygon(var(--c-xs) 0, 100% 0, 100% calc(100% - var(--c-xs)), calc(100% - var(--c-xs)) 100%, 0 100%, 0 var(--c-xs));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(-50%, 4px);
+    transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+}
+
+.boot-state:hover .boot-state-tip,
+.boot-state:focus-visible .boot-state-tip,
+.boot-state:focus .boot-state-tip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+}
+
+.boot-state-name {
+    color: var(--muted);
+    text-transform: lowercase;
+}
+
+.boot-state-val {
+    color: var(--faint);
+}
+
+.boot-state[data-state="loading"] .boot-state-dot {
+    background: var(--holo-1);
+    border-color: var(--holo-1);
+    animation: boot-dot-pulse 1.1s ease-in-out infinite;
+}
+
+.boot-state[data-state="loading"] .boot-state-val {
+    color: var(--text);
+}
+
+.boot-state[data-state="done"] .boot-state-dot {
+    background: var(--holo-1);
+    border-color: var(--holo-1);
+    box-shadow: 0 0 8px rgba(var(--holo-1-rgb), 0.65);
+}
+
+.boot-state[data-state="done"] .boot-state-val {
+    color: var(--holo-1);
+}
+
+.boot-state[data-state="warn"] .boot-state-dot {
+    background: var(--holo-3);
+    border-color: var(--holo-3);
+    box-shadow: 0 0 8px rgba(var(--holo-3-rgb), 0.5);
+}
+
+.boot-state[data-state="warn"] .boot-state-tip {
+    border-color: rgba(var(--holo-3-rgb), 0.45);
+}
+
+.boot-state[data-state="warn"] .boot-state-val {
+    color: var(--holo-3);
+}
+
+@keyframes boot-dot-pulse {
+    0%, 100% {
+        opacity: 0.35;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+/* The way in. Locked until every panel has settled (or 8s passes on a slow
+   connection): the bar is a lock while it fills, and the arrow unlocks once
+   ready or after the 8-second ceiling. */
 .boot-enter {
     display: inline-flex;
     align-items: center;
@@ -761,7 +889,20 @@ body.lang-vi .boot-lang-code[data-code="vi"] {
     transition: opacity 0.3s ease, filter 0.2s ease;
 }
 
-.global-loader.is-ready .boot-enter {
+/* Still loading: visibly inert and honest about it, rather than a lit control
+   that silently ignores the click. */
+.boot-enter:disabled {
+    opacity: 0.35;
+    filter: saturate(0.55);
+    cursor: progress;
+}
+
+.boot-enter:disabled:hover {
+    filter: saturate(0.55);
+}
+
+.global-loader.is-ready .boot-enter,
+.global-loader.is-unlocked .boot-enter {
     opacity: 1;
 }
 
@@ -780,7 +921,8 @@ body.lang-vi .boot-lang-code[data-code="vi"] {
     text-underline-offset: 4px;
 }
 
-.global-loader.is-ready .boot-enter-arrow {
+.global-loader.is-ready .boot-enter-arrow,
+.global-loader.is-unlocked .boot-enter-arrow {
     animation: boot-nudge 1.6s var(--ease-out) infinite;
 }
 

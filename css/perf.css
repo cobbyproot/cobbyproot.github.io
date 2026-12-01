@@ -90,6 +90,7 @@ html.perf-lowish .variant-bubble,
 html.perf-lowish .refsheet-model-panel::before,
 html.perf-lowish .boot-art-lit,
 html.perf-lowish .boot-caret,
+html.perf-lowish .boot-state[data-state="loading"] .boot-state-dot,
 html.perf-lowish .boot-enter-arrow,
 html.perf-lowish body:not(.booting) .giant-cobby-text {
     animation: none;
@@ -338,6 +339,7 @@ html[data-perf="lite"] .variant-bubble,
 html[data-perf="lite"] .refsheet-model-panel::before,
 html[data-perf="lite"] .boot-art-lit,
 html[data-perf="lite"] .boot-caret,
+html[data-perf="lite"] .boot-state[data-state="loading"] .boot-state-dot,
 html[data-perf="lite"] .boot-enter-arrow,
 html[data-perf="lite"] body:not(.booting) .giant-cobby-text {
     animation: none;
