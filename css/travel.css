@@ -136,7 +136,7 @@
 .travel-event {
     grid-column: 1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(160px, 210px);
+    grid-template-columns: minmax(0, 1fr) minmax(190px, 260px);
     align-items: center;
     gap: 22px;
     min-width: 0;
@@ -144,7 +144,7 @@
 
 .travel-stop.is-right .travel-event {
     grid-column: 3;
-    grid-template-columns: minmax(160px, 210px) minmax(0, 1fr);
+    grid-template-columns: minmax(190px, 260px) minmax(0, 1fr);
 }
 
 .travel-poster {
@@ -182,6 +182,10 @@ button.travel-poster-surface {
     inset: 0;
     width: 100%;
     height: 100%;
+    object-fit: contain;
+}
+
+.travel-poster-surface.is-cropped img {
     object-fit: cover;
     object-position: var(--crop-x, 50%) var(--crop-y, 50%);
     transform: scale(var(--crop-zoom, 1));
@@ -477,12 +481,12 @@ button.travel-poster-surface {
     }
 
     .travel-event {
-        grid-template-columns: minmax(0, 1fr) 156px;
+        grid-template-columns: minmax(0, 1fr) 184px;
         gap: 16px;
     }
 
     .travel-stop.is-right .travel-event {
-        grid-template-columns: 156px minmax(0, 1fr);
+        grid-template-columns: 184px minmax(0, 1fr);
     }
 
     .travel-name {

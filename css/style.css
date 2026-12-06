@@ -1580,7 +1580,7 @@ body:not(.booting) .giant-cobby-text {
         background: none;
         pointer-events: auto;
         translate: 0 0;
-        animation: social-drift var(--drift-dur, 6.4s) cubic-bezier(.34, 1.56, .64, 1) var(--drift-delay, 0s) infinite;
+        animation: social-drift var(--drift-dur, 6.4s) ease-in-out var(--drift-delay, 0s) infinite;
         transition: color 0.25s ease, scale 0.35s cubic-bezier(.34, 1.56, .64, 1);
     }
 
@@ -1839,16 +1839,29 @@ body:not(.booting) .giant-cobby-text {
 
    Two motion layers that never fight each other: the idle bob animates
    `translate`, the pointer response is a `transform` fed by --mx / --my set on
-   <html>, and a saved rotation stays on the `rotate` property. Composing three
-   separate properties is what lets a node bob, lean with the cursor, and keep
-   its hand-placed tilt all at once.
+   `.persistent-hero`, and a saved rotation stays on the `rotate` property.
+   Composing three separate properties is what lets a node bob, lean with the
+   cursor, and keep its hand-placed tilt all at once.
 
-   The pointer transform is scoped to html.hero-pointer, a class
+   The pointer transform is scoped to .persistent-hero.hero-pointer, a class
    js/hero-motion.js adds only while the cursor layer is running, so a touch
    device, a reduced-motion visitor and a low tier never pay for the composited
    layers. Without the class the base centring transforms below are untouched.
    -------------------------------------------------------------------------- */
 @media (min-width: 901px) {
+    body.booting .hero-giant-bg,
+    body.booting .hero-character-stage,
+    body.booting .widget-left,
+    body.booting .widget-right,
+    body.booting .social-link,
+    body.booting .social-link > i,
+    body.booting .social-link > svg,
+    body.booting .social-link > img,
+    body.booting .scroll-hint,
+    body.booting .scroll-hint i {
+        animation-play-state: paused;
+    }
+
     .hero-giant-bg {
         --par-x: -5px;
         --par-y: -4px;
@@ -1896,24 +1909,33 @@ body:not(.booting) .giant-cobby-text {
         animation: hero-bob 6s ease-in-out infinite -1.5s;
     }
 
-    html.hero-pointer .hero-giant-bg {
+    .persistent-hero.hero-pointer .hero-giant-bg,
+    .persistent-hero.hero-pointer .hero-character-stage,
+    .persistent-hero.hero-pointer .widget-left,
+    .persistent-hero.hero-pointer .widget-right,
+    .persistent-hero.hero-pointer .social-link,
+    .persistent-hero.hero-pointer .scroll-hint {
+        will-change: transform;
+    }
+
+    .persistent-hero.hero-pointer .hero-giant-bg {
         transform: translate(-50%, -50%) translate3d(calc(var(--mx, 0) * var(--par-x)), calc(var(--my, 0) * var(--par-y)), 0);
     }
 
-    html.hero-pointer .hero-character-stage {
+    .persistent-hero.hero-pointer .hero-character-stage {
         transform: translate3d(calc(var(--mx, 0) * var(--par-x)), calc(var(--my, 0) * var(--par-y)), 0);
     }
 
-    html.hero-pointer .widget-left,
-    html.hero-pointer .widget-right {
+    .persistent-hero.hero-pointer .widget-left,
+    .persistent-hero.hero-pointer .widget-right {
         transform: translate3d(calc(var(--mx, 0) * var(--par-x)), calc(var(--my, 0) * var(--par-y)), 0);
     }
 
-    html.hero-pointer .social-link {
+    .persistent-hero.hero-pointer .social-link {
         transform: translate3d(calc(var(--mx, 0) * var(--par-x)), calc(var(--my, 0) * var(--par-y)), 0);
     }
 
-    html.hero-pointer .scroll-hint {
+    .persistent-hero.hero-pointer .scroll-hint {
         transform: translateX(-50%) translate3d(calc(var(--mx, 0) * var(--par-x)), calc(var(--my, 0) * var(--par-y)), 0);
     }
 }

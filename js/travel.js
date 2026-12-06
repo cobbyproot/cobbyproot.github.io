@@ -36,10 +36,11 @@
         return { src: url, thumbnail: url };
     }
 
-    // Set poster to the supplied annual THEME POSTER URL, never an event photo.
-    // Photos are separate: append { src, thumbnail } objects to an event's album.
-    // posterCrop: { x: 0..100, y: 0..100, zoom: >=1 } controls object-position & scale inside the 3:4 frame.
-    const EVENTS = [
+    const SUPABASE_URL = 'https://jnstohrqcfwfbybnjfhh.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impuc3RvaHJxY2Z3ZmJ5Ym5qZmhoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMDQ3MzcsImV4cCI6MjEwNDU4MDczN30.GYtu89cvS4KcDh9xA3dkwP6RVg8s-ElHgYjmAA5O8eY';
+
+    // Built-in fallback events when Supabase travel_events is not yet populated.
+    const DEFAULT_EVENTS = [
         {
             id: 'fuve-2023', name: 'FUVE 2023',
             start: '2023-10-15', end: '2023-10-15',
@@ -123,14 +124,40 @@
         },
     ];
 
-    const ordered = EVENTS.slice().sort((a, b) => b.start.localeCompare(a.start));
-    const years = [...new Set(ordered.map((event) => event.start.slice(0, 4)))];
+    let EVENTS = DEFAULT_EVENTS.slice();
+    let ordered = [];
+    let years = [];
     const eventNodes = new Map();
     const yearNodes = new Map();
     const statusNodes = new Map();
     let openAlbumId = null;
     let drawFrame = 0;
     let statusTimer = 0;
+
+    function normalizeEvent(row) {
+        const photos = Array.isArray(row.photos)
+            ? row.photos.map((p) => (typeof p === 'string' ? eventPhoto(p) : { src: p.src || p.url, thumbnail: p.thumbnail || p.thumbnail_url || p.src || p.url })).filter((p) => p.src)
+            : [];
+        return {
+            id: row.id,
+            name: row.name,
+            start: row.start_date || row.start,
+            end: row.end_date || row.end || row.start_date || row.start,
+            dateEn: row.date_en || row.dateEn || row.start_date || row.start,
+            dateVi: row.date_vi || row.dateVi || row.date_en || row.dateEn || row.start_date || row.start,
+            cityEn: row.city_en || row.cityEn || '',
+            cityVi: row.city_vi || row.cityVi || row.city_en || row.cityEn || '',
+            poster: row.poster_url !== undefined ? row.poster_url : (row.poster || null),
+            posterCrop: row.poster_crop || row.posterCrop || null,
+            photos,
+        };
+    }
+
+    function syncEventOrder() {
+        ordered = EVENTS.slice().sort((a, b) => b.start.localeCompare(a.start));
+        years = [...new Set(ordered.map((event) => event.start.slice(0, 4)))];
+    }
+    syncEventOrder();
 
     function statusOf(event, now = Date.now()) {
         if (now < new Date(`${event.start}T00:00:00`).getTime()) return 'planned';
@@ -169,18 +196,30 @@
             surface.type = 'button';
             surface.append(bi(el('span', 'sr-only'),
                 `Open ${event.name} theme poster`, `Xem poster chủ đề ${event.name}`));
+            const isCropped = event.posterCrop?.fit === 'crop';
+            if (isCropped) surface.classList.add('is-cropped');
             const img = el('img');
             img.alt = '';
             img.loading = 'eager';
             img.decoding = 'async';
-            img.addEventListener('load', () => { pending.hidden = true; }, { once: true });
+            const onImgLoad = () => {
+                pending.hidden = true;
+                if (!isCropped && img.naturalWidth && img.naturalHeight) {
+                    surface.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
+                }
+                scheduleDraw();
+                window.ScrollTrigger?.refresh();
+            };
+            if (img.complete && img.naturalWidth) onImgLoad();
+            else img.addEventListener('load', onImgLoad, { once: true });
             img.addEventListener('error', () => {
                 img.remove();
                 pending.replaceChildren(icon('image'), bi(el('span'),
                     'poster unavailable', 'chưa tải được poster'));
                 surface.disabled = true;
+                scheduleDraw();
             }, { once: true });
-            if (event.posterCrop) {
+            if (isCropped && event.posterCrop) {
                 const { x = 50, y = 50, zoom = 1 } = event.posterCrop;
                 img.style.setProperty('--crop-x', `${x}%`);
                 img.style.setProperty('--crop-y', `${y}%`);
@@ -204,6 +243,16 @@
         image.alt = '';
         image.loading = full ? 'lazy' : 'eager';
         image.decoding = 'async';
+        if (full) {
+            const onAlbumLoad = () => {
+                if (image.naturalWidth && image.naturalHeight) {
+                    button.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`;
+                    scheduleDraw();
+                }
+            };
+            if (image.complete && image.naturalWidth) onAlbumLoad();
+            else image.addEventListener('load', onAlbumLoad, { once: true });
+        }
         image.addEventListener('error', () => {
             image.remove();
             button.disabled = true;
@@ -320,6 +369,14 @@
     }
 
     function render() {
+        syncEventOrder();
+        entries.replaceChildren();
+        yearsNav.replaceChildren();
+        eventNodes.clear();
+        yearNodes.clear();
+        statusNodes.clear();
+        openAlbumId = null;
+        currentId = null;
         let position = 0;
         years.forEach((year) => {
             const section = el('section', 'travel-year');
@@ -349,7 +406,7 @@
     function refreshStatus() {
         clearTimeout(statusTimer);
         const now = Date.now();
-        const next = EVENTS.find((event) => statusOf(event, now) !== 'past');
+        const next = ordered.slice().reverse().find((event) => statusOf(event, now) !== 'past');
         readout.replaceChildren();
         if (next) bi(readout, `next stop · ${next.name}`, `điểm đến tiếp theo · ${next.name}`);
         else bi(readout, `${EVENTS.length} conventions · ${years.at(-1)}–${years[0]}`,
@@ -587,9 +644,30 @@
         }
     }
 
+    async function loadRemoteEvents() {
+        if (!window.supabase) return;
+        try {
+            const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            const { data, error } = await client
+                .from('travel_events')
+                .select('*')
+                .order('start_date', { ascending: false });
+            if (error || !data || !data.length) return;
+            EVENTS = data.map(normalizeEvent);
+            render();
+            setupInteractions();
+            syncMotion();
+            scheduleDraw();
+            window.ScrollTrigger?.refresh();
+        } catch (err) {
+            /* Keep built-in fallback events if remote table is unavailable. */
+        }
+    }
+
     render();
     setupInteractions();
     syncMotion();
+    loadRemoteEvents();
     new MutationObserver(() => {
         clearTimeout(statusTimer);
         syncMotion();
@@ -624,6 +702,10 @@
                 poster: event.poster, photos: event.photos.length,
             }));
         },
+        get defaultEvents() {
+            return DEFAULT_EVENTS.map((e) => ({ ...e, photos: e.photos.slice() }));
+        },
         get openAlbum() { return openAlbumId; },
+        reload: loadRemoteEvents,
     };
 })();

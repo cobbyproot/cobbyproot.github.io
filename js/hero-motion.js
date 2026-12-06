@@ -2,15 +2,15 @@
    HERO MOTION — the pointer half of the hero's idle float
 
    The idle bobs are CSS keyframes; this file only adds the depth response to
-   the cursor. It writes two unitless variables on <html> (--mx / --my), and
-   css/style.css turns them into a small translate on each hero layer. Nearer
+   the cursor. It writes two unitless variables on `.persistent-hero` (--mx / --my),
+   and css/style.css turns them into a small translate on each hero layer. Nearer
    layers carry a larger --par-x / --par-y, so the word, the character, the
    instruments and the social orbit all move at different depths.
 
-   The html.hero-pointer class is the on/off switch for those transforms: it is
-   only present while the cursor layer is actually running, so touch devices,
-   reduced-motion visitors and lite/balanced tiers never keep composited layers
-   alive for it.
+   The .persistent-hero.hero-pointer class is the on/off switch for those
+   transforms: it is only present while the cursor layer is actually running, so
+   touch devices, reduced-motion visitors and lite/balanced tiers never keep
+   composited layers alive for it.
 
    Only a fine pointer above the balanced tier gets this. The layer pauses when
    the hero leaves the viewport, when the tab is hidden, and when the perf
@@ -19,7 +19,6 @@
 (() => {
     'use strict';
 
-    const root = document.documentElement;
     const hero = document.querySelector('.persistent-hero');
     if (!hero) return;
 
@@ -41,8 +40,8 @@
     const clamp = (v) => (v < -1 ? -1 : v > 1 ? 1 : v);
 
     function write() {
-        root.style.setProperty('--mx', x.toFixed(4));
-        root.style.setProperty('--my', y.toFixed(4));
+        hero.style.setProperty('--mx', x.toFixed(4));
+        hero.style.setProperty('--my', y.toFixed(4));
     }
 
     function frame() {
@@ -58,12 +57,11 @@
 
         write();
 
-        /* Settled at rest. The idle float is CSS, so there is nothing left for
-           this loop to do until the pointer moves again. */
+        /* Settled at rest. The idle float is CSS, so pause the rAF loop while
+           keeping .hero-pointer active so layers don't demote/re-promote. */
         if (x === 0 && y === 0 && targetX === 0 && targetY === 0) {
             running = false;
             raf = 0;
-            root.classList.remove('hero-pointer');
             return;
         }
 
@@ -72,7 +70,7 @@
 
     function start() {
         if (running || document.hidden || !visible) return;
-        root.classList.add('hero-pointer');
+        hero.classList.add('hero-pointer');
         running = true;
         raf = requestAnimationFrame(frame);
     }
@@ -86,7 +84,7 @@
         x = 0;
         y = 0;
         write();
-        root.classList.remove('hero-pointer');
+        hero.classList.remove('hero-pointer');
     }
 
     function onMove(e) {
@@ -104,6 +102,8 @@
     }
 
     function bind() {
+        write();
+        hero.classList.add('hero-pointer');
         window.addEventListener('pointermove', onMove, { passive: true });
         document.documentElement.addEventListener('pointerleave', onLeave, { passive: true });
         window.addEventListener('blur', onLeave);
@@ -111,12 +111,14 @@
         if ('IntersectionObserver' in window) {
             new IntersectionObserver((entries) => {
                 visible = entries[0].isIntersecting;
-                if (!visible) stop();
+                if (visible) hero.classList.add('hero-pointer');
+                else stop();
             }, { threshold: 0 }).observe(hero);
         }
 
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) stop();
+            else if (visible) hero.classList.add('hero-pointer');
         });
 
         if (perf && typeof perf.onChange === 'function') {
@@ -128,11 +130,11 @@
         window.addEventListener('pagehide', stop);
     }
 
-    /* Bind after the projector has finished assembling the hero, so the pointer
-       never tugs at an entrance that is still moving the same elements. */
-    if (document.body.classList.contains('booting')) {
-        document.addEventListener('boot:lifted', bind, { once: true });
-    } else {
+    /* Bind only after the entrance timeline settles, so pointer transforms
+       never fight GSAP's inline entrance transforms or snap on completion. */
+    if (window.__cobbyHeroSettled) {
         bind();
+    } else {
+        document.addEventListener('hero:settled', bind, { once: true });
     }
 })();

@@ -19,12 +19,20 @@ window.onbeforeunload = function () {
 // ---------------------------------------------------------------------------
 const HERO_PARTS = '.emitter, .hero-character-stage, .name-char, .ios-widget, .social-dock, .social-link, .scroll-hint';
 let bootGateLifted = false;
+let heroSettled = false;
 
 function liftBootGate() {
     if (bootGateLifted) return;
     bootGateLifted = true;
     document.body.classList.remove('booting');
     document.dispatchEvent(new Event('boot:lifted'));
+}
+
+function settleHero() {
+    if (heroSettled) return;
+    heroSettled = true;
+    window.__cobbyHeroSettled = true;
+    document.dispatchEvent(new Event('hero:settled'));
 }
 
 // Last resort only: this fires when the boot script never got going, not when
@@ -35,6 +43,7 @@ setTimeout(() => {
     if (window.__cobbyBootLive) return;
     const loader = document.getElementById('global-loader');
     liftBootGate();
+    settleHero();
     loader?.classList.add('hidden', 'retired');
     // Nothing played them in, so write the end state by hand. GSAP's inline
     // opacity would otherwise outlive the class and keep the hero dark.
@@ -109,7 +118,14 @@ document.addEventListener("DOMContentLoaded", () => {
             lenis.start();
             lenis.resize();
         }
-        if (window.ScrollTrigger) ScrollTrigger.refresh();
+    }, { once: true });
+
+    // Defer ScrollTrigger's full-page layout measurement until the hero entrance
+    // finishes so it never spikes frame 0 of the entrance timeline.
+    document.addEventListener('hero:settled', () => {
+        if (window.ScrollTrigger) {
+            requestAnimationFrame(() => ScrollTrigger.refresh());
+        }
     }, { once: true });
 
     window.switchTab = (tabId) => {
@@ -538,12 +554,16 @@ document.addEventListener("DOMContentLoaded", () => {
     // hero gets a scroll reveal — the tab switch and the trait bars carry that.
     window.initAnimations = () => {
         liftBootGate();
-        if (!hasGsap) return;
+        if (!hasGsap) {
+            settleHero();
+            return;
+        }
 
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             // The stylesheet forces these visible under reduced motion; drop the
             // inline values written above so CSS is the only thing in charge.
             gsap.set(HERO_PARTS, { clearProps: 'opacity,visibility,transform,filter' });
+            settleHero();
             return;
         }
 
@@ -564,31 +584,25 @@ document.addEventListener("DOMContentLoaded", () => {
             0
         );
 
-        // 2. COBBY resolves out of misregistration: the letters arrive blurred and
-        //    low while the CSS aberration-settle keyframes pull the colour
-        //    channels back into register over the same beat.
+        // 2. COBBY resolves out of misregistration: the letters rise into place
+        //    while the CSS aberration-settle keyframes pull the colour channels
+        //    back into register, without a per-frame blur() raster pass.
         tl.fromTo('.name-char',
-            { autoAlpha: 0, y: 46, filter: 'blur(9px)' },
-            { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.85, stagger: 0.035, ease: 'power4.out', clearProps: 'filter' },
+            { autoAlpha: 0, y: 36 },
+            { autoAlpha: 1, y: 0, duration: 0.85, stagger: 0.035, ease: 'power4.out' },
             0.18
         );
 
-        // 3. The character materialises onto the light. Blur plus over-brightness
-        //    is the "still projecting" tell, and it is the expensive half, so
-        //    touch screens get the move without the filter. The stylesheet's own
-        //    drop-shadow has to ride along or GSAP would flatten it.
-        const dropShadow = 'drop-shadow(0 26px 44px rgba(0, 0, 0, 0.62))';
+        // 3. The character materialises onto the light. Keep the stylesheet's
+        //    drop-shadow static instead of animating blur() over it every frame,
+        //    which would force full-sprite re-rasterization during the entrance.
         tl.fromTo('.hero-character-png',
-            isMobile
-                ? { autoAlpha: 0, y: 26, scale: 0.97 }
-                : { autoAlpha: 0, y: 26, scale: 0.97, filter: `blur(14px) brightness(2.1) ${dropShadow}` },
-            Object.assign(
-                {
-                    autoAlpha: 1, y: 0, scale: 1, clearProps: 'filter',
-                    onStart: () => gsap.set('.hero-character-png', { clearProps: 'rotate' }),
-                },
-                isMobile ? { duration: 1.0 } : { duration: 1.15, filter: `blur(0px) brightness(1) ${dropShadow}` }
-            ),
+            { autoAlpha: 0, y: 26, scale: 0.97 },
+            {
+                autoAlpha: 1, y: 0, scale: 1,
+                duration: isMobile ? 1.0 : 1.05,
+                onStart: () => gsap.set('.hero-character-png', { clearProps: 'rotate' }),
+            },
             '-=0.55'
         );
 
@@ -647,6 +661,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 el.style.removeProperty('rotate');
                 el.style.removeProperty('scale');
             });
+            settleHero();
         });
 
         // The hero is a full-screen set, and letting it fall away as the visitor
@@ -1418,7 +1433,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!loader) {
         if (window.initAnimations) window.initAnimations();
-        else liftBootGate();
+        else { liftBootGate(); settleHero(); }
         return;
     }
 
@@ -1559,17 +1574,17 @@ document.addEventListener("DOMContentLoaded", () => {
         // inside the click for the activation to count.
         if (window.startPodMusic) window.startPodMusic();
 
-        const open = () => {
+        const open = (instantRetire) => {
             loader.classList.add('hidden');
-            // Retire it from the render tree once the fade has played out.
-            // Hidden but still displayed, its animations would keep running
-            // forever underneath the page.
-            setTimeout(() => loader.classList.add('retired'), 750);
+            // Retire it from the render tree once covered or faded out so its
+            // animations and scanlines stop compositing underneath the hero.
+            if (instantRetire) loader.classList.add('retired');
+            else setTimeout(() => loader.classList.add('retired'), 750);
             if (window.initAnimations) window.initAnimations();
-            else liftBootGate();
+            else { liftBootGate(); settleHero(); }
         };
 
-        if (!runUnveil(open)) open();
+        if (!runUnveil(() => open(true))) open(false);
     };
 
     // The boot screen is modal, so Tab must not reach the card behind it. Tab
@@ -1758,8 +1773,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     /* The gallery is a same-origin sub-app in an iframe. Its script fetches
        Supabase, then marks `dataset.galleryReady = "1"` once cards are in the
-       DOM; we wait for that signal, then convert every card's `data-src` into
-       an eager `src` and wait for every thumbnail to settle. */
+       DOM; we wait for that signal, then warm only the first screenful of
+       thumbnails so the boot screen never stalls behind hundreds of photos. */
+    const GALLERY_WARM_COUNT = 8;
     const galleryFrame = document.querySelector('.gallery-iframe');
     const warmGallery = (frame, report) => new Promise((resolve) => {
         let doc = null;
@@ -1768,7 +1784,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const deadline = performance.now() + 14000;
         const warmThumbs = (grid) => {
-            const imgs = [...grid.querySelectorAll('img')];
+            const imgs = [...grid.querySelectorAll('img')].slice(0, GALLERY_WARM_COUNT);
             if (!imgs.length) return resolve('0/0');
             let done = 0;
             report(0.15, `0/${imgs.length}`);
