@@ -515,8 +515,8 @@ export class AdminPanel {
         const publicId = data.public_id;
 
         return {
-            url: `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/f_auto,q_auto/${publicId}`,
-            thumbnailUrl: `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/c_scale,w_400,q_75/${publicId}`,
+            url: `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/f_auto,q_auto,c_limit,w_1920/${publicId}`,
+            thumbnailUrl: `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/c_limit,w_400,f_auto,q_auto:good/${publicId}`,
             publicId,
         };
     }

@@ -369,48 +369,53 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     window.__cobbyBgLoad = bgLoadState;
 
+    const optimizeBgThumb = (url) => {
+        if (!url || !url.includes('res.cloudinary.com/')) return url;
+        return url
+            .replace('/image/upload/c_scale,w_400,q_75/', '/image/upload/c_limit,w_400,f_auto,q_auto:good/')
+            .replace('/image/upload/c_scale,w_480,q_80/', '/image/upload/c_limit,w_400,f_auto,q_auto:good/');
+    };
+
+    const shuffleArray = (arr) => {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    };
+
     const initBgSlideshow = async () => {
         const bgContainer = document.getElementById('bg-slideshow');
         if (!bgContainer) return;
+
+        const perf = window.CobbyPerf;
+        const level = perf && typeof perf.level === 'number' ? perf.level : 3;
+        const maxPool = level <= 0 ? 25 : level <= 1 ? 45 : 70;
 
         let bgUrls = [];
         try {
             if (window.supabase) {
                 const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                // Pull all SFW gallery items (both art and fursuit), then shuffle
+                // across the entire pool so every load shows a fresh random mix.
                 const { data, error } = await client
                     .from('artworks')
                     .select('image_url, thumbnail_url')
-                    .contains('tags', ['background'])
-                    .order('created_at', { ascending: false });
+                    .eq('is_nsfw', false);
 
                 if (!error && data && data.length > 0) {
-                    bgUrls = data
-                        .map(row => row.thumbnail_url || row.image_url)
-                        .filter(Boolean);
-                }
-
-                // A wall needs a wall's worth of pictures. When few artworks
-                // carry the `background` tag, the rest of the gallery fills it
-                // out — safe art only, through the same `is_nsfw` flag the
-                // gallery's own default view uses.
-                if (bgUrls.length < 10) {
-                    const { data: recent, error: recentError } = await client
-                        .from('artworks')
-                        .select('image_url, thumbnail_url')
-                        .eq('is_nsfw', false)
-                        .order('created_at', { ascending: false })
-                        .limit(60);
-
-                    if (!recentError && recent) {
-                        const seen = new Set(bgUrls);
-                        recent.forEach((row) => {
-                            const url = row.thumbnail_url || row.image_url;
-                            if (url && !seen.has(url)) {
-                                seen.add(url);
-                                bgUrls.push(url);
-                            }
-                        });
-                    }
+                    const seen = new Set();
+                    const pool = [];
+                    data.forEach((row) => {
+                        const raw = row.thumbnail_url || row.image_url;
+                        const url = optimizeBgThumb(raw);
+                        if (url && !seen.has(url)) {
+                            seen.add(url);
+                            pool.push(url);
+                        }
+                    });
+                    shuffleArray(pool);
+                    bgUrls = pool.slice(0, maxPool);
                 }
             }
         } catch (err) {
@@ -419,8 +424,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (bgUrls.length === 0) return;
 
-        const perf = window.CobbyPerf;
-        const level = perf && typeof perf.level === 'number' ? perf.level : 3;
         // Fewer, larger rows on weaker gear. Lite never animates the wall, and
         // bigger thumbnails mean fewer of them, so there is far less to paint.
         const rowCount = level <= 0 ? 5 : level <= 1 ? 8 : 10;

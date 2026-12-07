@@ -110,6 +110,19 @@ export async function insertArtwork(artwork) {
     return data;
 }
 
+export async function insertArtworksBatch(artworks) {
+    const client = getSupabase();
+    if (!client) throw new Error('Supabase not configured');
+
+    const { data, error } = await client
+        .from('artworks')
+        .insert(artworks)
+        .select();
+
+    if (error) throw new Error(error.message);
+    return data || [];
+}
+
 export async function updateArtwork(id, patch) {
     const client = getSupabase();
     if (!client) throw new Error('Supabase not configured');
@@ -123,6 +136,75 @@ export async function updateArtwork(id, patch) {
 
     if (error) throw new Error(error.message);
     return data;
+}
+
+export async function deleteArtwork(id) {
+    const client = getSupabase();
+    if (!client) throw new Error('Supabase not configured');
+
+    const { error } = await client
+        .from('artworks')
+        .delete()
+        .eq('id', id);
+
+    if (error) throw new Error(error.message);
+}
+
+export async function fetchTravelEvents() {
+    const client = getSupabase();
+    if (!client) return { events: [], missingTable: true };
+
+    const { data, error } = await client
+        .from('travel_events')
+        .select('*')
+        .order('start_date', { ascending: false });
+
+    if (error) {
+        const missing = /relation|does not exist|schema cache|404|PGRST205/i.test(error.message || '');
+        if (missing) return { events: [], missingTable: true, error: error.message };
+        throw new Error(error.message);
+    }
+
+    return { events: data || [], missingTable: false };
+}
+
+export async function upsertTravelEvent(eventRow) {
+    const client = getSupabase();
+    if (!client) throw new Error('Supabase not configured');
+
+    const { data, error } = await client
+        .from('travel_events')
+        .upsert(eventRow, { onConflict: 'id' })
+        .select()
+        .single();
+
+    if (error) throw new Error(error.message);
+    return data;
+}
+
+export async function deleteTravelEvent(id) {
+    const client = getSupabase();
+    if (!client) throw new Error('Supabase not configured');
+
+    const { error } = await client
+        .from('travel_events')
+        .delete()
+        .eq('id', id);
+
+    if (error) throw new Error(error.message);
+}
+
+export async function seedTravelEvents(rows) {
+    const client = getSupabase();
+    if (!client) throw new Error('Supabase not configured');
+
+    const { data, error } = await client
+        .from('travel_events')
+        .upsert(rows, { onConflict: 'id' })
+        .select();
+
+    if (error) throw new Error(error.message);
+    return data || [];
 }
 
 export async function fetchLikes(artworkIds) {

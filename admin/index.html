@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="referrer" content="no-referrer">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cobby — Content Dashboard</title>
+    <link rel="icon" href="https://iili.io/BrOrpGj.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Exo+2:wght@400;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <!-- Login View -->
+    <main id="login-view" class="login-view">
+        <div class="login-card">
+            <div class="login-kicker"><span class="kicker-dot"></span>// cobby.admin //</div>
+            <h1>Content Dashboard</h1>
+            <p class="login-sub">Sign in with your Supabase admin account to manage Gallery &amp; Travel media.</p>
+            <form id="login-form" class="login-form">
+                <div class="field">
+                    <label for="login-email">Email</label>
+                    <input type="email" id="login-email" required autocomplete="email" placeholder="admin@example.com">
+                </div>
+                <div class="field">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••">
+                </div>
+                <p id="login-error" class="form-error hidden"></p>
+                <button type="submit" id="login-submit" class="btn btn-primary btn-full">
+                    <i class="fas fa-right-to-bracket"></i> Sign In
+                </button>
+            </form>
+            <div class="login-links">
+                <a href="../index.html"><i class="fas fa-arrow-left"></i> Back to Card</a>
+                <a href="../gallery/index.html"><i class="fas fa-images"></i> Open Gallery</a>
+            </div>
+        </div>
+    </main>
+
+    <!-- Dashboard View -->
+    <div id="dashboard-view" class="dashboard-view hidden">
+        <header class="topbar">
+            <div class="topbar-inner">
+                <div class="topbar-brand">
+                    <span class="kicker-dot"></span>
+                    <span class="brand-title">cobby // dashboard</span>
+                    <div class="stat-pills" id="stat-pills">
+                        <span class="stat-pill" id="stat-gallery">0 artworks</span>
+                        <span class="stat-pill" id="stat-travel">0 events</span>
+                        <span class="stat-pill" id="stat-tags">0 tags</span>
+                    </div>
+                </div>
+                <div class="topbar-actions">
+                    <a class="btn btn-ghost btn-sm" href="../index.html" target="_blank" rel="noopener">
+                        <i class="fas fa-id-card"></i> Card
+                    </a>
+                    <a class="btn btn-ghost btn-sm" href="../gallery/index.html" target="_blank" rel="noopener">
+                        <i class="fas fa-images"></i> Gallery
+                    </a>
+                    <button class="btn btn-ghost btn-sm" id="signout-btn" type="button">
+                        <i class="fas fa-right-from-bracket"></i> Sign Out
+                    </button>
+                </div>
+            </div>
+            <nav class="tab-bar" aria-label="Dashboard sections">
+                <button class="dash-tab active" data-tab="gallery" type="button">
+                    <i class="fas fa-images"></i> Gallery
+                </button>
+                <button class="dash-tab" data-tab="travel" type="button">
+                    <i class="fas fa-route"></i> Travel
+                </button>
+                <button class="dash-tab" data-tab="tags" type="button">
+                    <i class="fas fa-tags"></i> Tags
+                </button>
+                <button class="dash-tab" data-tab="setup" type="button">
+                    <i class="fas fa-database"></i> Setup &amp; Backup
+                </button>
+            </nav>
+        </header>
+
+        <main class="dash-main">
+            <!-- GALLERY TAB -->
+            <section id="tab-gallery" class="dash-panel active">
+                <div class="panel-toolbar">
+                    <div class="toolbar-filters">
+                        <div class="search-wrap">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="gal-search" placeholder="Search title, artist, fursona, tags...">
+                        </div>
+                        <select id="gal-fursona">
+                            <option value="all">All Fursonas</option>
+                        </select>
+                        <select id="gal-type">
+                            <option value="all">All Types</option>
+                            <option value="art">Art / Commission</option>
+                            <option value="fursuit">Fursuit Photo</option>
+                        </select>
+                        <select id="gal-nsfw">
+                            <option value="all">SFW + NSFW</option>
+                            <option value="sfw">SFW Only</option>
+                            <option value="nsfw">NSFW Only</option>
+                        </select>
+                        <select id="gal-sort">
+                            <option value="date-desc">Newest First</option>
+                            <option value="date-asc">Oldest First</option>
+                            <option value="title">By Title</option>
+                            <option value="artist">By Artist</option>
+                        </select>
+                    </div>
+                    <div class="toolbar-actions">
+                        <button class="btn btn-ghost btn-sm" id="gal-import-btn" type="button">
+                            <i class="fas fa-file-import"></i> Import Batch
+                        </button>
+                        <input type="file" id="gal-import-input" accept=".json,application/json" hidden>
+                        <button class="btn btn-ghost btn-sm" id="gal-select-toggle" type="button">
+                            <i class="fas fa-check-square"></i> Select
+                        </button>
+                        <button class="btn btn-primary" id="gal-add-btn" type="button">
+                            <i class="fas fa-plus"></i> Upload Artwork
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bulk Action Bar -->
+                <div id="gal-bulk-bar" class="bulk-bar hidden">
+                    <span class="bulk-count" id="gal-bulk-count">0 selected</span>
+                    <div class="bulk-actions">
+                        <button class="btn btn-ghost btn-sm" id="bulk-select-all" type="button">Select All Visible</button>
+                        <button class="btn btn-ghost btn-sm" id="bulk-clear" type="button">Clear</button>
+                        <button class="btn btn-ghost btn-sm" id="bulk-add-tag" type="button"><i class="fas fa-tag"></i> Add Tag</button>
+                        <button class="btn btn-ghost btn-sm" id="bulk-set-fursuit" type="button"><i class="fas fa-paw"></i> Set Fursuit</button>
+                        <button class="btn btn-ghost btn-sm" id="bulk-set-art" type="button"><i class="fas fa-palette"></i> Set Art</button>
+                        <button class="btn btn-danger btn-sm" id="bulk-delete" type="button"><i class="fas fa-trash"></i> Delete Selected</button>
+                    </div>
+                </div>
+
+                <div id="gal-grid" class="art-admin-grid"></div>
+                <div id="gal-empty" class="empty-state hidden">
+                    <i class="fas fa-images"></i>
+                    <p>No artworks match your filters.</p>
+                </div>
+            </section>
+
+            <!-- TRAVEL TAB -->
+            <section id="tab-travel" class="dash-panel">
+                <div id="travel-setup-banner" class="notice-banner hidden">
+                    <div class="notice-copy">
+                        <strong id="travel-banner-title">Travel cloud table not set up yet</strong>
+                        <p id="travel-banner-desc">Run the SQL in Setup &amp; Backup once to save Travel changes directly to Supabase, or import the 9 built-in conventions once the table exists.</p>
+                    </div>
+                    <div class="notice-actions">
+                        <button class="btn btn-ghost btn-sm" id="travel-copy-sql-btn" type="button">
+                            <i class="fas fa-copy"></i> Copy SQL
+                        </button>
+                        <button class="btn btn-primary btn-sm" id="travel-seed-btn" type="button">
+                            <i class="fas fa-cloud-arrow-up"></i> Import 9 Default Events
+                        </button>
+                        <button class="btn btn-ghost btn-sm" id="travel-refresh-btn" type="button">
+                            <i class="fas fa-rotate"></i> Check Again
+                        </button>
+                    </div>
+                </div>
+
+                <div class="panel-toolbar">
+                    <div class="toolbar-filters">
+                        <div class="search-wrap">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="trv-search" placeholder="Search convention, city, year...">
+                        </div>
+                        <select id="trv-year">
+                            <option value="all">All Years</option>
+                        </select>
+                    </div>
+                    <div class="toolbar-actions">
+                        <button class="btn btn-ghost btn-sm" id="trv-export-btn" type="button">
+                            <i class="fas fa-code"></i> Export JSON
+                        </button>
+                        <button class="btn btn-primary" id="trv-add-btn" type="button">
+                            <i class="fas fa-plus"></i> Add Convention
+                        </button>
+                    </div>
+                </div>
+
+                <div id="trv-list" class="travel-admin-list"></div>
+                <div id="trv-empty" class="empty-state hidden">
+                    <i class="fas fa-route"></i>
+                    <p>No conventions match your search.</p>
+                </div>
+            </section>
+
+            <!-- TAGS TAB -->
+            <section id="tab-tags" class="dash-panel">
+                <div class="panel-toolbar">
+                    <div class="toolbar-filters">
+                        <div class="search-wrap">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="tag-search" placeholder="Search tags...">
+                        </div>
+                    </div>
+                    <div class="toolbar-actions">
+                        <button class="btn btn-primary" id="tag-add-btn" type="button">
+                            <i class="fas fa-plus"></i> New Tag
+                        </button>
+                    </div>
+                </div>
+                <div id="tag-admin-list" class="tag-admin-list"></div>
+            </section>
+
+            <!-- SETUP & BACKUP TAB -->
+            <section id="tab-setup" class="dash-panel">
+                <div class="setup-grid">
+                    <article class="setup-card">
+                        <div class="setup-card-head">
+                            <h2><i class="fas fa-database"></i> Supabase SQL Setup</h2>
+                            <button class="btn btn-primary btn-sm" id="copy-full-sql" type="button">
+                                <i class="fas fa-copy"></i> Copy SQL
+                            </button>
+                        </div>
+                        <p class="setup-desc">
+                            Run this once in your <strong>Supabase Dashboard &rarr; SQL Editor</strong> to enable cloud Travel event editing and Artwork deletion.
+                        </p>
+                        <pre id="sql-snippet" class="code-box"></pre>
+                    </article>
+
+                    <article class="setup-card">
+                        <div class="setup-card-head">
+                            <h2><i class="fas fa-download"></i> Export &amp; Sync</h2>
+                        </div>
+                        <p class="setup-desc">
+                            Download a full JSON backup of all Gallery artworks, tags, and Travel events, or copy the Travel array for static fallback.
+                        </p>
+                        <div class="setup-actions">
+                            <button class="btn btn-primary" id="backup-json-btn" type="button">
+                                <i class="fas fa-file-arrow-down"></i> Download Full Backup (.json)
+                            </button>
+                            <button class="btn btn-ghost" id="copy-travel-js-btn" type="button">
+                                <i class="fas fa-copy"></i> Copy Travel DEFAULT_EVENTS JS
+                            </button>
+                        </div>
+                    </article>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Artwork Add / Edit Modal -->
+    <div id="artwork-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="art-modal-title">
+        <div class="modal modal-lg">
+            <button class="modal-close" id="art-modal-close" type="button" aria-label="Close"><i class="fas fa-xmark"></i></button>
+            <h2 id="art-modal-title"><i class="fas fa-plus"></i> Upload Artwork</h2>
+            <form id="art-form" class="modal-form">
+                <div class="field">
+                    <label>Images &amp; Variants * <small>(first image is the cover; drag or use arrows to reorder)</small></label>
+                    <div class="drop-zone" id="art-drop">
+                        <i class="fas fa-cloud-arrow-up"></i>
+                        <span>Drop images here or click to select (max 8)</span>
+                        <input type="file" id="art-file-input" accept="image/*" multiple hidden>
+                    </div>
+                    <div id="art-variants-list" class="variants-grid"></div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="field">
+                        <label for="art-title">Title *</label>
+                        <input type="text" id="art-title" required placeholder="Artwork title">
+                    </div>
+                    <div class="field">
+                        <label for="art-fursona">Fursona *</label>
+                        <input type="text" id="art-fursona" required placeholder="Cobby" list="fursona-datalist">
+                        <datalist id="fursona-datalist"></datalist>
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="field">
+                        <label for="art-artist">Artist / Photographer *</label>
+                        <input type="text" id="art-artist" required placeholder="Artist or photographer name">
+                    </div>
+                    <div class="field">
+                        <label for="art-artist-url">Artist URL</label>
+                        <input type="url" id="art-artist-url" placeholder="https://x.com/...">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="field">
+                        <label for="art-type">Type *</label>
+                        <select id="art-type">
+                            <option value="art">Art / Commission</option>
+                            <option value="fursuit">Fursuit Photo</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="art-date">Date (YYYY-MM)</label>
+                        <input type="month" id="art-date">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="art-tags">Tags <small>(comma-separated, or click suggestions below)</small></label>
+                    <input type="text" id="art-tags" placeholder="fullsuit, con, outdoor">
+                    <div id="art-tag-suggestions" class="tag-suggestions"></div>
+                </div>
+
+                <label class="checkbox-row">
+                    <input type="checkbox" id="art-nsfw">
+                    <span>NSFW (18+ content)</span>
+                </label>
+
+                <div id="art-progress" class="progress-wrap hidden">
+                    <div class="progress-bar"><div class="progress-fill" id="art-progress-fill"></div></div>
+                    <span id="art-progress-text">Uploading...</span>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger hidden" id="art-delete-btn">
+                        <i class="fas fa-trash"></i> Delete Artwork
+                    </button>
+                    <div class="modal-footer-right">
+                        <button type="button" class="btn btn-ghost" id="art-cancel-btn">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="art-submit-btn">
+                            <i class="fas fa-check"></i> Save Artwork
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Travel Event Modal -->
+    <div id="travel-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="trv-modal-title">
+        <div class="modal modal-lg">
+            <button class="modal-close" id="trv-modal-close" type="button" aria-label="Close"><i class="fas fa-xmark"></i></button>
+            <h2 id="trv-modal-title"><i class="fas fa-route"></i> Edit Convention</h2>
+            <form id="trv-form" class="modal-form">
+                <div class="form-grid-2">
+                    <div class="field">
+                        <label for="trv-name">Convention Name *</label>
+                        <input type="text" id="trv-name" required placeholder="FUVE 2026">
+                    </div>
+                    <div class="field">
+                        <label for="trv-id">Event ID Slug *</label>
+                        <input type="text" id="trv-id" required placeholder="fuve-2026">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="field">
+                        <label for="trv-start">Start Date *</label>
+                        <input type="date" id="trv-start" required>
+                    </div>
+                    <div class="field">
+                        <label for="trv-end">End Date *</label>
+                        <input type="date" id="trv-end" required>
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="field">
+                        <label for="trv-date-en">Display Date (EN) *</label>
+                        <input type="text" id="trv-date-en" required placeholder="15 Aug 2026">
+                    </div>
+                    <div class="field">
+                        <label for="trv-date-vi">Display Date (VI) *</label>
+                        <input type="text" id="trv-date-vi" required placeholder="15 thg 8, 2026">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="field">
+                        <label for="trv-city-en">City (EN) *</label>
+                        <input type="text" id="trv-city-en" required placeholder="Ho Chi Minh City, Vietnam">
+                    </div>
+                    <div class="field">
+                        <label for="trv-city-vi">City (VI) *</label>
+                        <input type="text" id="trv-city-vi" required placeholder="TP. Hồ Chí Minh, Việt Nam">
+                    </div>
+                </div>
+
+                <!-- Theme Poster -->
+                <div class="field poster-editor">
+                    <label>Theme Poster <small>(uncropped by default so wide banners are never cut off)</small></label>
+                    <div class="poster-editor-grid">
+                        <div class="poster-preview-box" id="trv-poster-preview-box">
+                            <span class="poster-empty">No poster</span>
+                            <img id="trv-poster-preview" class="hidden" alt="Poster preview">
+                        </div>
+                        <div class="poster-controls">
+                            <div class="poster-url-row">
+                                <input type="text" id="trv-poster-url" placeholder="https://... or ./assets/posters/...">
+                                <button type="button" class="btn btn-ghost btn-sm" id="trv-poster-clear" title="Clear poster">
+                                    <i class="fas fa-xmark"></i>
+                                </button>
+                            </div>
+                            <div class="drop-zone drop-zone-compact" id="trv-poster-drop">
+                                <i class="fas fa-cloud-arrow-up"></i>
+                                <span>Drop or click to upload new poster</span>
+                                <input type="file" id="trv-poster-file" accept="image/*" hidden>
+                            </div>
+                            <div class="poster-fit-row">
+                                <label for="trv-poster-fit">Display Fit</label>
+                                <select id="trv-poster-fit">
+                                    <option value="natural">Auto / Uncropped (Recommended)</option>
+                                    <option value="crop">Custom 3:4 Crop</option>
+                                </select>
+                            </div>
+                            <div id="trv-crop-controls" class="crop-sliders hidden">
+                                <label>X <span id="trv-crop-x-val">50%</span><input type="range" id="trv-crop-x" min="0" max="100" value="50"></label>
+                                <label>Y <span id="trv-crop-y-val">50%</span><input type="range" id="trv-crop-y" min="0" max="100" value="50"></label>
+                                <label>Zoom <span id="trv-crop-z-val">1.00x</span><input type="range" id="trv-crop-z" min="1" max="2.5" step="0.02" value="1"></label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Event Album Photos -->
+                <div class="field">
+                    <div class="field-head-row">
+                        <label>Event Photos <small>(stored in high-res on Cloudinary or linked from Gallery)</small></label>
+                        <div class="field-head-actions">
+                            <button type="button" class="btn btn-ghost btn-sm" id="trv-pick-gallery-btn">
+                                <i class="fas fa-images"></i> Pick from Gallery
+                            </button>
+                            <button type="button" class="btn btn-ghost btn-sm" id="trv-add-photo-url-btn">
+                                <i class="fas fa-link"></i> Paste URL
+                            </button>
+                        </div>
+                    </div>
+                    <div class="drop-zone drop-zone-compact" id="trv-photos-drop">
+                        <i class="fas fa-cloud-arrow-up"></i>
+                        <span>Drop event photos here or click to upload</span>
+                        <input type="file" id="trv-photos-file" accept="image/*" multiple hidden>
+                    </div>
+                    <div id="trv-photos-list" class="variants-grid"></div>
+                </div>
+
+                <div id="trv-progress" class="progress-wrap hidden">
+                    <div class="progress-bar"><div class="progress-fill" id="trv-progress-fill"></div></div>
+                    <span id="trv-progress-text">Saving...</span>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger hidden" id="trv-delete-btn">
+                        <i class="fas fa-trash"></i> Delete Event
+                    </button>
+                    <div class="modal-footer-right">
+                        <button type="button" class="btn btn-ghost" id="trv-cancel-btn">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="trv-submit-btn">
+                            <i class="fas fa-check"></i> Save Event
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Pick From Gallery Modal -->
+    <div id="picker-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+        <div class="modal modal-lg">
+            <button class="modal-close" id="picker-close" type="button" aria-label="Close"><i class="fas fa-xmark"></i></button>
+            <h2 id="picker-title"><i class="fas fa-images"></i> Pick Photos from Gallery</h2>
+            <div class="picker-toolbar">
+                <div class="search-wrap">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="picker-search" placeholder="Search gallery photos (e.g. fursuit, FUVE, con)...">
+                </div>
+                <select id="picker-type">
+                    <option value="all">All Types</option>
+                    <option value="fursuit" selected>Fursuit Only</option>
+                    <option value="art">Art Only</option>
+                </select>
+            </div>
+            <div id="picker-grid" class="picker-grid"></div>
+        </div>
+    </div>
+
+    <!-- Tag Edit Modal -->
+    <div id="tag-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tag-modal-title">
+        <div class="modal modal-sm">
+            <button class="modal-close" id="tag-modal-close" type="button" aria-label="Close"><i class="fas fa-xmark"></i></button>
+            <h2 id="tag-modal-title"><i class="fas fa-tag"></i> Edit Tag</h2>
+            <form id="tag-form" class="modal-form">
+                <div class="field">
+                    <label for="tag-name-input">Tag Name *</label>
+                    <input type="text" id="tag-name-input" required placeholder="e.g. fullsuit">
+                </div>
+                <div class="field">
+                    <label for="tag-desc-input">Description</label>
+                    <input type="text" id="tag-desc-input" placeholder="Optional description">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger hidden" id="tag-delete-btn">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                    <div class="modal-footer-right">
+                        <button type="button" class="btn btn-ghost" id="tag-cancel-btn">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="tag-save-btn">Save</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <script type="module" src="./js/dashboard.js?v=20261206"></script>
+</body>
+</html>

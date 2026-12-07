@@ -462,6 +462,13 @@ button {
     column-gap: 14px;
 }
 
+.gallery-sentinel {
+    column-span: all;
+    height: 1px;
+    width: 100%;
+    pointer-events: none;
+}
+
 .gallery-empty,
 .gallery-loading {
     display: flex;
@@ -624,6 +631,12 @@ button {
 .card-artist {
     font-size: 0.76rem;
     color: var(--muted);
+}
+
+/* Temporarily hide title & author in gallery cards until finalized */
+.card-title,
+.card-artist {
+    display: none;
 }
 
 .card-meta {
@@ -829,6 +842,12 @@ button {
 .lb-artist-row a:hover {
     color: var(--holo-1);
     border-color: var(--holo-1);
+}
+
+/* Temporarily hide title & author in lightbox until finalized */
+.lb-title,
+.lb-artist-row {
+    display: none;
 }
 
 .lb-price {

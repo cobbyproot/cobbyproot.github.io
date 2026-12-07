@@ -1988,6 +1988,7 @@ body:not(.booting) .giant-cobby-text {
 
 .dock-btn {
     position: relative;
+    overflow: hidden;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -2044,6 +2045,9 @@ body:not(.booting) .giant-cobby-text {
     left: 14px;
     right: 14px;
     bottom: 7px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 38%;
     height: 2px;
     background: linear-gradient(90deg,
             transparent 0%,
@@ -3665,6 +3669,7 @@ html:has(body.booting) {
         gap: 6px;
     }
 
+    .dock-btn::before,
     .dock-btn::after {
         left: 8px;
         right: 8px;

@@ -4,6 +4,15 @@
  * Thumbnails load first; full-res deferred to lightbox.
  */
 
+const BATCH_SIZE = 36;
+
+function optimizeThumbUrl(url) {
+    if (!url || !url.includes('res.cloudinary.com/')) return url;
+    return url
+        .replace('/image/upload/c_scale,w_400,q_75/', '/image/upload/c_limit,w_400,f_auto,q_auto:good/')
+        .replace('/image/upload/c_scale,w_480,q_80/', '/image/upload/c_limit,w_400,f_auto,q_auto:good/');
+}
+
 export class Gallery {
     constructor(containerEl, emptyEl, loadingEl, countEl, onCardClick, onLike) {
         this.container = containerEl;
@@ -13,6 +22,9 @@ export class Gallery {
         this.onCardClick = onCardClick;
         this.onLike = onLike;
         this.observer = null;
+        this.sentinelObserver = null;
+        this.sentinelEl = null;
+        this.renderedCount = 0;
         this.currentItems = [];
         this.nsfwMode = 'hide';
         this.likedIds = {};
@@ -37,6 +49,15 @@ export class Gallery {
             },
             { rootMargin: '300px' }
         );
+
+        this.sentinelObserver = new IntersectionObserver(
+            (entries) => {
+                if (entries.some(e => e.isIntersecting)) {
+                    this.appendNextBatch();
+                }
+            },
+            { rootMargin: '600px' }
+        );
     }
 
     setNsfwMode(mode) { this.nsfwMode = mode; }
@@ -44,6 +65,12 @@ export class Gallery {
 
     render(artworks) {
         this.currentItems = artworks;
+        this.renderedCount = 0;
+        if (this.sentinelEl) {
+            this.sentinelObserver.unobserve(this.sentinelEl);
+            this.sentinelEl.remove();
+            this.sentinelEl = null;
+        }
         this.container.innerHTML = '';
 
         if (artworks.length === 0) {
@@ -55,11 +82,43 @@ export class Gallery {
         this.emptyEl.classList.add('hidden');
         this.countEl.textContent = `${artworks.length} artwork${artworks.length !== 1 ? 's' : ''}`;
 
+        this.appendNextBatch();
+    }
+
+    appendNextBatch() {
+        if (this.renderedCount >= this.currentItems.length) {
+            if (this.sentinelEl) {
+                this.sentinelObserver.unobserve(this.sentinelEl);
+                this.sentinelEl.remove();
+                this.sentinelEl = null;
+            }
+            return;
+        }
+
+        const end = Math.min(this.renderedCount + BATCH_SIZE, this.currentItems.length);
         const fragment = document.createDocumentFragment();
-        artworks.forEach((art, index) => {
-            fragment.appendChild(this.createCard(art, index));
-        });
-        this.container.appendChild(fragment);
+        for (let i = this.renderedCount; i < end; i++) {
+            fragment.appendChild(this.createCard(this.currentItems[i], i));
+        }
+        this.renderedCount = end;
+
+        if (this.sentinelEl) {
+            this.container.insertBefore(fragment, this.sentinelEl);
+        } else {
+            this.container.appendChild(fragment);
+        }
+
+        if (this.renderedCount < this.currentItems.length && !this.sentinelEl) {
+            this.sentinelEl = document.createElement('div');
+            this.sentinelEl.className = 'gallery-sentinel';
+            this.sentinelEl.setAttribute('aria-hidden', 'true');
+            this.container.appendChild(this.sentinelEl);
+            this.sentinelObserver.observe(this.sentinelEl);
+        } else if (this.renderedCount >= this.currentItems.length && this.sentinelEl) {
+            this.sentinelObserver.unobserve(this.sentinelEl);
+            this.sentinelEl.remove();
+            this.sentinelEl = null;
+        }
     }
 
     createCard(art, index) {
@@ -71,15 +130,18 @@ export class Gallery {
             card.classList.add('nsfw-blur');
         }
 
-        const thumbUrl = art.thumbnail_url || art.image_url;
+        const thumbUrl = optimizeThumbUrl(art.thumbnail_url || art.image_url);
         const isBlurred = art.is_nsfw && this.nsfwMode === 'blur';
         const isLiked = !!this.likedIds[art.id];
         const likeCount = art.likes_count || 0;
         const variantCount = 1 + (art.extra_images?.length || 0);
+        const hasDims = Number.isFinite(art.image_width) && Number.isFinite(art.image_height) && art.image_width > 0 && art.image_height > 0;
+        const ratioStyle = hasDims ? ` style="aspect-ratio: ${art.image_width} / ${art.image_height};"` : '';
+        const dimAttrs = hasDims ? `width="${art.image_width}" height="${art.image_height}"` : 'width="400"';
 
         card.innerHTML = `
-            <div class="art-card-image-wrap">
-                <img data-src="${thumbUrl}" alt="${this.escape(art.title)}" width="400" height="auto" loading="lazy">
+            <div class="art-card-image-wrap"${ratioStyle}>
+                <img data-src="${thumbUrl}" alt="${this.escape(art.title)}" ${dimAttrs} loading="lazy" decoding="async">
                 <div class="card-gradient"></div>
                 ${art.is_nsfw ? '<span class="nsfw-badge">NSFW</span>' : ''}
                 <span class="type-badge type-${art.type || 'art'}">${art.type === 'fursuit' ? '<i class="fas fa-paw"></i> Suit' : '<i class="fas fa-palette"></i> Art'}</span>

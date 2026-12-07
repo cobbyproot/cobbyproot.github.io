@@ -167,6 +167,7 @@
                 <div class="admin-form-header">
                     <h2><i class="fas fa-plus"></i> Add Artwork</h2>
                     <div class="admin-form-actions">
+                        <a class="btn btn-ghost btn-sm" href="../admin/" target="_blank" rel="noopener"><i class="fas fa-sliders"></i> Full Dashboard</a>
                         <button class="btn btn-ghost btn-sm" id="admin-tags-toggle"><i class="fas fa-tags"></i> Manage Tags</button>
                         <button class="btn btn-ghost btn-sm" id="admin-signout"><i class="fas fa-right-from-bracket"></i> Sign out</button>
                     </div>
@@ -325,27 +326,6 @@
                     <button class="btn btn-danger btn-sm" id="tag-edit-delete"><i class="fas fa-trash"></i> Delete Tag</button>
                 </div>
                 <div class="tag-edit-status hidden" id="tag-edit-status"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Artwork Tags Editor Modal -->
-    <div class="modal-overlay hidden" id="artwork-tags-modal">
-        <div class="modal artwork-tags-modal">
-            <button class="modal-close" id="artwork-tags-close"><i class="fas fa-xmark"></i></button>
-            <h2><i class="fas fa-tags"></i> Edit Artwork Tags</h2>
-            <p class="artwork-tags-subtitle" id="artwork-tags-subtitle"></p>
-            <div class="artwork-tags-current" id="artwork-tags-current"></div>
-            <div class="artwork-tags-add">
-                <input type="text" id="artwork-tags-input" placeholder="Add a tag (comma-separated)">
-                <button class="btn btn-primary btn-sm" id="artwork-tags-add-btn"><i class="fas fa-plus"></i> Add</button>
-            </div>
-            <div class="artwork-tags-actions">
-                <button class="btn btn-primary" id="artwork-tags-save"><i class="fas fa-check"></i> Save Changes</button>
-            </div>
-            <div class="upload-progress hidden" id="artwork-tags-progress">
-                <div class="progress-bar"><div class="progress-fill" id="artwork-tags-progress-fill"></div></div>
-                <span id="artwork-tags-progress-text">Saving...</span>
             </div>
         </div>
     </div>
